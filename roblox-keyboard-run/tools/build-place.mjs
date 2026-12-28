@@ -114,9 +114,11 @@ function billboard(text) {
     "BillboardGui",
     "Sign",
     label,
-    `<bool name="AlwaysOnTop">true</bool>
-		<Vector3 name="StudsOffset"><X>0</X><Y>5.5</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>240</XO><YS>0</YS><YO>58</YO></UDim2>`
+    `<bool name="AlwaysOnTop">false</bool>
+		<float name="MaxDistance">42</float>
+		<float name="LightInfluence">0</float>
+		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
+		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>`
   );
 }
 

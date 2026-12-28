@@ -67,9 +67,11 @@ end
 local function addBillboard(parent, text, color)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Sign"
-	gui.Size = UDim2.fromOffset(240, 58)
-	gui.StudsOffset = Vector3.new(0, 5.5, 0)
-	gui.AlwaysOnTop = true
+	gui.Size = UDim2.fromOffset(150, 34)
+	gui.StudsOffset = Vector3.new(0, 4.2, 0)
+	gui.AlwaysOnTop = false
+	gui.MaxDistance = 42
+	gui.LightInfluence = 0
 	gui.Parent = parent
 
 	local label = Instance.new("TextLabel")

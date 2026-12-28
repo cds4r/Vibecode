@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 local SoundService = game:GetService("SoundService")
+local StarterGui = game:GetService("StarterGui")
 
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -24,11 +25,14 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local gui = Instance.new("ScreenGui")
 gui.Name = "SpeedEscapeHud"
 gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = false
-gui.ClipToDeviceSafeArea = true
+gui.IgnoreGuiInset = true
+gui.ClipToDeviceSafeArea = false
+gui.DisplayOrder = 20
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
+
 pcall(function()
-	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 end)
 
 local function corner(parent, radius)
@@ -42,6 +46,7 @@ local function stroke(parent, color, thickness)
 	local s = Instance.new("UIStroke")
 	s.Color = color
 	s.Thickness = thickness or 2
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = parent
 	return s
 end
@@ -77,7 +82,22 @@ wins.TextXAlignment = Enum.TextXAlignment.Left
 wins.TextColor3 = Color3.fromRGB(255, 220, 70)
 wins.TextStrokeTransparency = 0.35
 wins.Text = "🏆  0"
+wins.ZIndex = 5
 wins.Parent = gui
+
+local speedLabel = Instance.new("TextLabel")
+speedLabel.BackgroundTransparency = 1
+speedLabel.Size = UDim2.fromOffset(160, 22)
+speedLabel.Position = UDim2.fromOffset(12, 34)
+speedLabel.Font = Enum.Font.GothamBlack
+speedLabel.TextScaled = true
+speedLabel.TextXAlignment = Enum.TextXAlignment.Left
+speedLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+speedLabel.TextStrokeTransparency = 0.4
+speedLabel.Text = "Speed  0"
+speedLabel.ZIndex = 5
+speedLabel.Parent = gui
+limitText(speedLabel, 16)
 limitText(wins, 26)
 
 local recommend = Instance.new("TextLabel")
@@ -155,7 +175,9 @@ local function wideButton(text, color)
 	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
 	btn.TextStrokeTransparency = 0.4
 	btn.Text = text
+	btn.TextStrokeTransparency = 1
 	btn.AutoButtonColor = true
+	btn.ZIndex = 5
 	btn.Parent = gui
 	corner(btn, 12)
 	stroke(btn, Color3.fromRGB(255, 255, 255), 2)
@@ -286,6 +308,7 @@ shop.AnchorPoint = Vector2.new(0.5, 0.5)
 shop.Position = UDim2.fromScale(0.5, 0.52)
 shop.Size = UDim2.fromOffset(460, 420)
 shop.BackgroundColor3 = Color3.fromRGB(48, 26, 18)
+shop.ZIndex = 30
 shop.Parent = gui
 corner(shop, 16)
 stroke(shop, Color3.fromRGB(255, 196, 72))
@@ -426,6 +449,7 @@ codes.AnchorPoint = Vector2.new(0.5, 0.5)
 codes.Position = UDim2.fromScale(0.5, 0.48)
 codes.Size = UDim2.fromOffset(420, 340)
 codes.BackgroundColor3 = Color3.fromRGB(28, 28, 32)
+codes.ZIndex = 30
 codes.Parent = gui
 corner(codes, 12)
 stroke(codes, Color3.fromRGB(80, 80, 90), 2)
@@ -519,6 +543,7 @@ inventory.AnchorPoint = Vector2.new(0.5, 0.5)
 inventory.Position = UDim2.fromScale(0.5, 0.5)
 inventory.Size = UDim2.fromOffset(320, 180)
 inventory.BackgroundColor3 = Color3.fromRGB(48, 26, 18)
+inventory.ZIndex = 30
 inventory.Parent = gui
 corner(inventory, 14)
 stroke(inventory, Color3.fromRGB(255, 196, 72))
@@ -532,6 +557,7 @@ invTitle.TextScaled = true
 invTitle.TextXAlignment = Enum.TextXAlignment.Left
 invTitle.TextColor3 = Color3.fromRGB(255, 220, 90)
 invTitle.Text = "Inventory"
+invTitle.ZIndex = 31
 invTitle.Parent = inventory
 
 local function invBuy(text, y, itemId, color)
@@ -543,6 +569,8 @@ local function invBuy(text, y, itemId, color)
 	btn.TextScaled = true
 	btn.TextColor3 = Color3.fromRGB(40, 24, 16)
 	btn.Text = text
+	btn.TextWrapped = true
+	btn.ZIndex = 31
 	btn.Parent = inventory
 	corner(btn, 10)
 	btn.MouseButton1Click:Connect(function()
@@ -585,6 +613,7 @@ end
 
 HudChanged.OnClientEvent:Connect(function(state)
 	wins.Text = "🏆  " .. formatNum(state.wins)
+	speedLabel.Text = "Speed  " .. formatNum(state.speed)
 	local level = state.level or 1
 	local into = (state.speed or 0) % Config.SpeedPerLevel
 	local need = level * Config.SpeedPerLevel
@@ -622,6 +651,7 @@ Popup.OnClientEvent:Connect(function(text)
 	pop.TextColor3 = string.sub(text, 1, 1) == "+" and Color3.fromRGB(90, 255, 120) or Color3.fromRGB(255, 236, 120)
 	pop.TextStrokeTransparency = 0.25
 	pop.Text = text
+	pop.ZIndex = 40
 	pop.Parent = gui
 	TweenService:Create(pop, TweenInfo.new(0.55), {
 		Position = UDim2.new(0.5, 0, 0.34, 0),
@@ -644,6 +674,7 @@ adminPanel.AnchorPoint = Vector2.new(0.5, 0.5)
 adminPanel.Position = UDim2.fromScale(0.5, 0.5)
 adminPanel.Size = UDim2.fromOffset(420, 430)
 adminPanel.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+adminPanel.ZIndex = 30
 adminPanel.Parent = gui
 corner(adminPanel, 14)
 stroke(adminPanel, Color3.fromRGB(255, 210, 80), 2)
@@ -753,15 +784,17 @@ local function layoutHud()
 	local icon = compact and (narrow and 52 or 58) or 68
 	local pad = compact and 8 or 12
 
-	wins.Position = UDim2.fromOffset(pad, 6)
+	wins.Position = UDim2.fromOffset(pad, 36)
 	wins.Size = UDim2.fromOffset(compact and 120 or 160, compact and 28 or 36)
+	speedLabel.Position = UDim2.fromOffset(pad, compact and 64 or 74)
+	speedLabel.Size = UDim2.fromOffset(compact and 120 or 160, 20)
 
 	-- Two columns on the left, matching the reference HUD.
 	for index, btn in ipairs(iconButtons) do
 		local col = (index - 1) % 2
 		local row = math.floor((index - 1) / 2)
 		btn.Size = UDim2.fromOffset(icon, icon)
-		btn.Position = UDim2.fromOffset(pad + col * (icon + 6), (compact and 36 or 46) + row * (icon + 6))
+		btn.Position = UDim2.fromOffset(pad + col * (icon + 6), (compact and 88 or 100) + row * (icon + 6))
 	end
 
 	local rightW = compact and (narrow and 108 or 128) or 148
@@ -786,9 +819,12 @@ local function layoutHud()
 	levelWrap.Size = UDim2.fromOffset(math.min(520, vp.X - 24), compact and 28 or 34)
 	levelWrap.Position = UDim2.new(0.5, 0, 1, -(bottomLift + (compact and 46 or 54)))
 
+	shop.ZIndex = 30
+	codes.ZIndex = 30
+	adminPanel.ZIndex = 30
 	shop.Size = compact and UDim2.new(0.94, 0, vp.Y < 560 and 0.84 or 0.76, 0) or UDim2.fromOffset(460, 420)
 	codes.Size = compact and UDim2.new(0.92, 0, 0, math.min(340, vp.Y - 40)) or UDim2.fromOffset(420, 340)
-	inventory.Size = compact and UDim2.new(0.86, 0, 0, 180) or UDim2.fromOffset(320, 180)
+	inventory.Size = compact and UDim2.new(0.9, 0, 0, 190) or UDim2.fromOffset(420, 190)
 	refreshCanvas()
 end
 
