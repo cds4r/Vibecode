@@ -28,6 +28,8 @@ local Rebirth = remote("Rebirth")
 local TeleportStage = remote("TeleportStage")
 local PromptBuy = remote("PromptBuy")
 local OpenShop = remote("OpenShop")
+local BuySpeed = remote("BuySpeed")
+local RedeemCode = remote("RedeemCode")
 
 local world = Workspace:WaitForChild("KeyboardWorld")
 local keysFolder = world:WaitForChild("Keys")
@@ -67,6 +69,8 @@ local function pushHud(player)
 		canRebirth = Config.levelFromSpeed(s.speed) >= Config.RebirthLevel,
 		passes = s.passes,
 		donated = s.donated,
+		codeUsed = s.codeUsed == true,
+		recommend = (Config.Stages[math.min(#Config.Stages, s.stage + 1)] or Config.Stages[1]).recommend,
 	})
 end
 
@@ -167,6 +171,7 @@ local function onPlayer(player)
 		passWins = 1,
 		donated = 0,
 		shopTouch = 0,
+		codeUsed = false,
 	}
 
 	local function onCharacter(character)
@@ -380,6 +385,60 @@ MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passI
 	if bought then
 		refreshPasses(player)
 	end
+end)
+
+BuySpeed.OnServerEvent:Connect(function(player, packId)
+	local s = sessions[player]
+	if not s or type(packId) ~= "string" then
+		return
+	end
+	local pack
+	for _, entry in ipairs(Config.SpeedPacks) do
+		if entry.id == packId then
+			pack = entry
+			break
+		end
+	end
+	if not pack or s.wins < pack.cost then
+		Popup:FireClient(player, pack and ("Нужно " .. pack.cost .. " Wins") or "Нет такого набора")
+		return
+	end
+	s.wins -= pack.cost
+	s.speed += pack.amount
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Wins.Value = s.wins
+		stats.Speed.Value = s.speed
+		stats.Level.Value = Config.levelFromSpeed(s.speed)
+	end
+	applySpeed(player)
+	Popup:FireClient(player, "+" .. pack.amount)
+	pushHud(player)
+end)
+
+RedeemCode.OnServerEvent:Connect(function(player, code)
+	local s = sessions[player]
+	if not s or type(code) ~= "string" then
+		return
+	end
+	if s.codeUsed then
+		Popup:FireClient(player, "Код уже получен")
+		return
+	end
+	if string.upper((code:gsub("%s+", ""))) ~= Config.SocialCode.code then
+		Popup:FireClient(player, "Неверный код")
+		return
+	end
+	s.codeUsed = true
+	s.speed += Config.SocialCode.reward
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Speed.Value = s.speed
+		stats.Level.Value = Config.levelFromSpeed(s.speed)
+	end
+	applySpeed(player)
+	Popup:FireClient(player, "+" .. Config.SocialCode.reward)
+	pushHud(player)
 end)
 
 TeleportStage.OnServerEvent:Connect(function(player)

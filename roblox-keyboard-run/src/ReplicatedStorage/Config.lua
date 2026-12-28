@@ -21,6 +21,17 @@ Config.Shop = {
 	{ id = "step2", name = "+2 Speed", cost = 8, stepMult = 2 },
 }
 
+Config.SpeedPacks = {
+	{ id = "pack150", label = "+150 Скорость", amount = 150, cost = 2 },
+	{ id = "pack1k", label = "+1K Скорость", amount = 1000, cost = 8 },
+	{ id = "pack10k", label = "+10K Скорость", amount = 10000, cost = 25 },
+}
+
+Config.SocialCode = {
+	code = "CANDYRUN",
+	reward = 500,
+}
+
 -- Вставь сюда ID из Creator Dashboard. Пока ID = 0, покупка работает только тестом в Studio.
 Config.Donate = {
 	products = {

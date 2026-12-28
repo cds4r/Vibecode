@@ -10,17 +10,23 @@
 <body>
   <canvas id="view"></canvas>
 
-  <div id="wins" class="wins">Wins  0</div>
-  <div id="speed" class="speed">Speed  0</div>
+  <div id="wins" class="wins">🏆  0</div>
+  <div id="recommend" class="recommend">Рекомендуется уровень 1</div>
+  <button id="skip" class="skip" type="button">Skip</button>
 
-  <div class="side">
-    <button id="rebirth" type="button">Rebirth Lv15</button>
-    <button id="trail" type="button">Trails</button>
-    <button id="step" type="button">+2 Speed</button>
-    <button id="tp" type="button">Teleport</button>
+  <div class="icons">
+    <button id="rebirth" type="button"><span>🔄</span>Rebirth</button>
+    <button id="free" type="button"><span>🎁</span>FREE!</button>
+    <button id="sound" type="button"><span>🔊</span>Sound</button>
+    <button id="tp" type="button"><span>🌀</span>Teleport</button>
+    <button id="inv" type="button"><span>🎒</span>Inventory</button>
   </div>
 
-  <button id="shopbtn" class="shopbtn" type="button">SHOP</button>
+  <div class="rightbtns">
+    <button id="shopbtn" type="button">Магазин</button>
+    <button id="boost" type="button">2x Speed</button>
+    <button id="custom" type="button">Своя скорость</button>
+  </div>
 
   <div id="shop" class="shop hidden">
     <div class="shophead">
@@ -48,7 +54,35 @@
 
   <div class="levelbar">
     <div id="levelfill" class="levelfill"></div>
-    <div id="level" class="level">Level 1</div>
+    <div id="level" class="level">Уровень 1</div>
+    <div id="levelprog" class="levelprog">0 / 40</div>
+  </div>
+
+  <div class="packs">
+    <button id="pack150" type="button">+150 Скорость</button>
+    <button id="pack1k" type="button">+1K Скорость</button>
+    <button id="pack10k" type="button">+10K Скорость</button>
+    <button id="plus" type="button">+</button>
+  </div>
+
+  <div id="codes" class="codes hidden">
+    <div class="shophead">
+      <strong>Social Code</strong>
+      <button id="codesclose" type="button">X</button>
+    </div>
+    <p>1. Открой описание плейса<br>2. Найди код CANDYRUN<br>3. Введи код и нажми OK</p>
+    <p class="reward">Награда: +500 Speed!</p>
+    <div class="coderow">
+      <input id="codeinput" placeholder="Введите код" />
+      <button id="codeok" type="button">OK</button>
+    </div>
+    <div id="codestatus" class="codestatus"></div>
+  </div>
+
+  <div id="inventory" class="inventory hidden">
+    <strong>Inventory</strong>
+    <button id="trail" type="button">Green Trail · 5 Wins</button>
+    <button id="step" type="button">+2 Speed · 8 Wins</button>
   </div>
 
   <div id="popup" class="popup"></div>

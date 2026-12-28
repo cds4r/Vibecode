@@ -341,6 +341,8 @@ const state = {
   passWins: 1,
   passes: {},
   donated: 0,
+  codeUsed: false,
+  soundOn: true,
   shopLatch: false,
   treadWarn: 0,
 };
@@ -356,12 +358,23 @@ function walkSpeed() {
   return Math.min(90, 16 + state.speed * 0.045);
 }
 
+function formatNum(n) {
+  const abs = Math.abs(n);
+  if (abs >= 1e9) return `${(n / 1e9).toFixed(2)}B`;
+  if (abs >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
+  if (abs >= 1e3) return `${(n / 1e3).toFixed(2)}K`;
+  return String(Math.floor(n));
+}
+
 function hud() {
-  document.getElementById("wins").textContent = `Wins  ${state.wins}`;
-  document.getElementById("speed").textContent = `Speed  ${state.speed}`;
-  document.getElementById("level").textContent = `Level ${levelOf(state.speed)}    x${state.mult.toFixed(1)}    шаг +${state.step}`;
+  const level = levelOf(state.speed);
+  document.getElementById("wins").textContent = `🏆  ${formatNum(state.wins)}`;
+  document.getElementById("level").textContent = `Уровень ${level}`;
+  document.getElementById("levelprog").textContent = `${formatNum(state.speed)} / ${formatNum(level * 40)}`;
   document.getElementById("levelfill").style.width = `${Math.max(6, (state.speed % 40) / 40 * 100)}%`;
-  document.getElementById("rebirth").textContent = levelOf(state.speed) >= 15 ? "Rebirth!" : "Rebirth Lv15";
+  document.getElementById("recommend").textContent = `Рекомендуется уровень ${Math.max(1, state.stage + 1)}`;
+  document.getElementById("rebirth").lastChild.textContent = level >= 15 ? "Rebirth!" : "Rebirth";
+  if (state.passes.speed2) document.getElementById("boost").textContent = "2x Speed ✓";
 }
 
 function popup(text) {
@@ -550,6 +563,62 @@ document.getElementById("tp").addEventListener("click", () => {
   resetAvatar(next);
   hud();
 });
+function buyPack(amount, cost) {
+  if (state.wins < cost) {
+    popup(`Нужно ${cost} Wins`);
+    return;
+  }
+  state.wins -= cost;
+  state.speed += amount;
+  popup(`+${amount}`);
+  hud();
+}
+document.getElementById("pack150").addEventListener("click", () => buyPack(150, 2));
+document.getElementById("pack1k").addEventListener("click", () => buyPack(1000, 8));
+document.getElementById("pack10k").addEventListener("click", () => buyPack(10000, 25));
+document.getElementById("plus").addEventListener("click", () => {
+  state.speed += 10000;
+  popup("+10000");
+  hud();
+});
+document.getElementById("boost").addEventListener("click", () => {
+  state.passes.speed2 = true;
+  state.passSpeed = Math.max(state.passSpeed, 2);
+  popup("2x Speed");
+  hud();
+});
+document.getElementById("custom").addEventListener("click", () => {
+  state.speed += 1000;
+  popup("+1000");
+  hud();
+});
+document.getElementById("skip").addEventListener("click", () => document.getElementById("tp").click());
+document.getElementById("free").addEventListener("click", () => {
+  document.getElementById("codes").classList.remove("hidden");
+});
+document.getElementById("codesclose").addEventListener("click", () => {
+  document.getElementById("codes").classList.add("hidden");
+});
+document.getElementById("codeok").addEventListener("click", () => {
+  const code = document.getElementById("codeinput").value.trim().toUpperCase();
+  const status = document.getElementById("codestatus");
+  if (state.codeUsed) status.textContent = "Награда уже получена.";
+  else if (code !== "CANDYRUN") status.textContent = "Неверный код";
+  else {
+    state.codeUsed = true;
+    state.speed += 500;
+    status.textContent = "Запрос отправлен. +500 Speed";
+    popup("+500");
+    hud();
+  }
+});
+document.getElementById("sound").addEventListener("click", () => {
+  state.soundOn = !state.soundOn;
+  document.getElementById("sound").querySelector("span").textContent = state.soundOn ? "🔊" : "🔇";
+});
+document.getElementById("inv").addEventListener("click", () => {
+  document.getElementById("inventory").classList.toggle("hidden");
+});
 document.getElementById("rebirth").addEventListener("click", () => {
   if (levelOf(state.speed) < 15) return;
   state.mult += 0.5;
@@ -697,6 +766,15 @@ addEventListener("resize", () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
+
+if (shotView === "codes") {
+  state.playing = true;
+  document.getElementById("overlay").classList.add("hidden");
+  document.getElementById("codes").classList.remove("hidden");
+  state.speed = 270910;
+  state.wins = 149;
+  hud();
+}
 
 if (shotView === "phone" || shotView === "tablet" || shotView === "phone-shop") {
   state.playing = true;
