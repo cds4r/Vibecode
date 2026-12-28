@@ -1,0 +1,970 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<Meta name="ExplicitAutoJoints">true</Meta>
+	<External>null</External>
+	<External>nil</External>
+	<Item class="Workspace" referent="RBX1">
+	<Properties>
+		<string name="Name">Workspace</string>
+		<float name="FallenPartsDestroyHeight">-80</float>
+		<bool name="StreamingEnabled">false</bool>
+	</Properties>
+	
+</Item>
+	<Item class="Lighting" referent="RBX2">
+	<Properties>
+		<string name="Name">Lighting</string>
+		<float name="Brightness">1.4</float>
+		<float name="ClockTime">0</float>
+		<Color3 name="Ambient"><R>0.11</R><G>0.125</G><B>0.188</B></Color3>
+		<Color3 name="OutdoorAmbient"><R>0.07</R><G>0.086</G><B>0.141</B></Color3>
+		<bool name="GlobalShadows">true</bool>
+	</Properties>
+	
+</Item>
+	<Item class="ReplicatedStorage" referent="RBX4">
+	<Properties>
+		<string name="Name">ReplicatedStorage</string>
+		
+	</Properties>
+	<Item class="ModuleScript" referent="RBX3">
+	<Properties>
+		<string name="Name">Config</string>
+		<ProtectedString name="Source"><![CDATA[-- Shared layout and rules for Keyboard Run.
+-- The same numbers are mirrored in preview/game.js so the visualization matches the place.
+
+local Config = {}
+
+Config.PlaceName = "Keyboard Run"
+Config.KeySize = 4
+Config.KeyHeight = 1.35
+Config.Gap = 0.55
+Config.PressDepth = 0.38
+Config.ChassisPadding = 2.4
+Config.ChassisHeight = 2.2
+
+Config.RoundSeconds = 60
+Config.BaseScore = 10
+Config.ComboWindow = 3.2
+Config.MaxCombo = 8
+Config.FallY = -12
+
+Config.TargetPool = {
+	"A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M",
+	"N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z",
+	"1", "2", "3", "4", "5", "6", "7", "8", "9", "0",
+}
+
+-- width is in key units. id is unique; label is what the player sees.
+Config.Rows = {
+	{
+		{ id = "Esc", label = "Esc", width = 1.2 },
+		{ id = "GapA", gap = 0.6 },
+		{ id = "F1", label = "F1", width = 1 },
+		{ id = "F2", label = "F2", width = 1 },
+		{ id = "F3", label = "F3", width = 1 },
+		{ id = "F4", label = "F4", width = 1 },
+		{ id = "GapB", gap = 0.45 },
+		{ id = "F5", label = "F5", width = 1 },
+		{ id = "F6", label = "F6", width = 1 },
+		{ id = "F7", label = "F7", width = 1 },
+		{ id = "F8", label = "F8", width = 1 },
+		{ id = "GapC", gap = 0.45 },
+		{ id = "F9", label = "F9", width = 1 },
+		{ id = "F10", label = "F10", width = 1 },
+		{ id = "F11", label = "F11", width = 1 },
+		{ id = "F12", label = "F12", width = 1 },
+	},
+	{
+		{ id = "Backquote", label = "`", width = 1 },
+		{ id = "1", label = "1", width = 1 },
+		{ id = "2", label = "2", width = 1 },
+		{ id = "3", label = "3", width = 1 },
+		{ id = "4", label = "4", width = 1 },
+		{ id = "5", label = "5", width = 1 },
+		{ id = "6", label = "6", width = 1 },
+		{ id = "7", label = "7", width = 1 },
+		{ id = "8", label = "8", width = 1 },
+		{ id = "9", label = "9", width = 1 },
+		{ id = "0", label = "0", width = 1 },
+		{ id = "Minus", label = "-", width = 1 },
+		{ id = "Equal", label = "=", width = 1 },
+		{ id = "Backspace", label = "Back", width = 2 },
+	},
+	{
+		{ id = "Tab", label = "Tab", width = 1.5 },
+		{ id = "Q", label = "Q", width = 1 },
+		{ id = "W", label = "W", width = 1 },
+		{ id = "E", label = "E", width = 1 },
+		{ id = "R", label = "R", width = 1 },
+		{ id = "T", label = "T", width = 1 },
+		{ id = "Y", label = "Y", width = 1 },
+		{ id = "U", label = "U", width = 1 },
+		{ id = "I", label = "I", width = 1 },
+		{ id = "O", label = "O", width = 1 },
+		{ id = "P", label = "P", width = 1 },
+		{ id = "LBracket", label = "[", width = 1 },
+		{ id = "RBracket", label = "]", width = 1 },
+		{ id = "Backslash", label = "\\", width = 1.5 },
+	},
+	{
+		{ id = "Caps", label = "Caps", width = 1.8 },
+		{ id = "A", label = "A", width = 1 },
+		{ id = "S", label = "S", width = 1 },
+		{ id = "D", label = "D", width = 1 },
+		{ id = "F", label = "F", width = 1 },
+		{ id = "G", label = "G", width = 1 },
+		{ id = "H", label = "H", width = 1 },
+		{ id = "J", label = "J", width = 1 },
+		{ id = "K", label = "K", width = 1 },
+		{ id = "L", label = "L", width = 1 },
+		{ id = "Semicolon", label = ";", width = 1 },
+		{ id = "Quote", label = "'", width = 1 },
+		{ id = "Enter", label = "Enter", width = 2.2 },
+	},
+	{
+		{ id = "LShift", label = "Shift", width = 2.3 },
+		{ id = "Z", label = "Z", width = 1 },
+		{ id = "X", label = "X", width = 1 },
+		{ id = "C", label = "C", width = 1 },
+		{ id = "V", label = "V", width = 1 },
+		{ id = "B", label = "B", width = 1 },
+		{ id = "N", label = "N", width = 1 },
+		{ id = "M", label = "M", width = 1 },
+		{ id = "Comma", label = ",", width = 1 },
+		{ id = "Period", label = ".", width = 1 },
+		{ id = "Slash", label = "/", width = 1 },
+		{ id = "RShift", label = "Shift", width = 2.7 },
+	},
+	{
+		{ id = "LCtrl", label = "Ctrl", width = 1.4 },
+		{ id = "LWin", label = "Win", width = 1.2 },
+		{ id = "LAlt", label = "Alt", width = 1.3 },
+		{ id = "Space", label = "Space", width = 6.4 },
+		{ id = "RAlt", label = "Alt", width = 1.3 },
+		{ id = "RWin", label = "Win", width = 1.2 },
+		{ id = "Menu", label = "Menu", width = 1.2 },
+		{ id = "RCtrl", label = "Ctrl", width = 1.4 },
+	},
+}
+
+function Config.unit()
+	return Config.KeySize + Config.Gap
+end
+
+function Config.rowWidth(row)
+	local units = 0
+	for _, key in ipairs(row) do
+		if key.gap then
+			units += key.gap
+		else
+			units += key.width
+		end
+	end
+	return units
+end
+
+function Config.boardSize()
+	local maxUnits = 0
+	for _, row in ipairs(Config.Rows) do
+		maxUnits = math.max(maxUnits, Config.rowWidth(row))
+	end
+	local unit = Config.unit()
+	local width = maxUnits * unit - Config.Gap
+	local depth = #Config.Rows * unit - Config.Gap
+	return width, depth
+end
+
+return Config
+]]></ProtectedString>
+	</Properties>
+	
+</Item>
+</Item>
+	<Item class="ServerScriptService" referent="RBX7">
+	<Properties>
+		<string name="Name">ServerScriptService</string>
+		
+	</Properties>
+	<Item class="Script" referent="RBX5">
+	<Properties>
+		<string name="Name">BuildMap</string>
+		<ProtectedString name="Source"><![CDATA[-- Builds the giant keyboard the player runs on.
+-- Runs once when the place starts. Safe to reopen: an existing board is left alone.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+
+local KEY_COLOR = Color3.fromRGB(38, 42, 54)
+local KEY_TOP = Color3.fromRGB(52, 58, 74)
+local MOD_COLOR = Color3.fromRGB(28, 32, 44)
+local CHASSIS_COLOR = Color3.fromRGB(16, 18, 26)
+local ACCENT = Color3.fromRGB(88, 214, 255)
+
+local function paintLighting()
+	Lighting.ClockTime = 0
+	Lighting.Brightness = 1.4
+	Lighting.Ambient = Color3.fromRGB(28, 32, 48)
+	Lighting.OutdoorAmbient = Color3.fromRGB(18, 22, 36)
+	Lighting.ColorShift_Top = Color3.fromRGB(40, 70, 110)
+	Lighting.EnvironmentDiffuseScale = 0.4
+	Lighting.EnvironmentSpecularScale = 0.6
+	Lighting.GlobalShadows = true
+
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+	atmosphere.Density = 0.32
+	atmosphere.Offset = 0.1
+	atmosphere.Color = Color3.fromRGB(18, 24, 42)
+	atmosphere.Decay = Color3.fromRGB(8, 10, 18)
+	atmosphere.Glare = 0.15
+	atmosphere.Haze = 1.4
+	atmosphere.Parent = Lighting
+
+	local bloom = Lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
+	bloom.Intensity = 0.55
+	bloom.Size = 18
+	bloom.Threshold = 0.85
+	bloom.Parent = Lighting
+
+	local cc = Lighting:FindFirstChildOfClass("ColorCorrectionEffect") or Instance.new("ColorCorrectionEffect")
+	cc.Saturation = 0.12
+	cc.Contrast = 0.08
+	cc.TintColor = Color3.fromRGB(235, 242, 255)
+	cc.Parent = Lighting
+end
+
+local function makePart(props)
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Material = props.Material or Enum.Material.SmoothPlastic
+	part.Color = props.Color
+	part.Size = props.Size
+	part.CFrame = props.CFrame
+	part.Name = props.Name
+	part.CanCollide = props.CanCollide ~= false
+	part.CastShadow = props.CastShadow ~= false
+	part.Parent = props.Parent
+	return part
+end
+
+local function addLabel(keyPart, text)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "LabelGui"
+	gui.Face = Enum.NormalId.Top
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 28
+	gui.LightInfluence = 0
+	gui.Parent = keyPart
+
+	local label = Instance.new("TextLabel")
+	label.Name = "Label"
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.GothamBold
+	label.Text = text
+	label.TextColor3 = Color3.fromRGB(230, 236, 255)
+	label.TextScaled = true
+	label.Parent = gui
+
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop = UDim.new(0.18, 0)
+	pad.PaddingBottom = UDim.new(0.18, 0)
+	pad.PaddingLeft = UDim.new(0.08, 0)
+	pad.PaddingRight = UDim.new(0.08, 0)
+	pad.Parent = label
+end
+
+local function isModifier(id)
+	return id == "Esc"
+		or id == "Tab"
+		or id == "Caps"
+		or id == "Enter"
+		or id == "Backspace"
+		or id == "Space"
+		or string.find(id, "Shift")
+		or string.find(id, "Ctrl")
+		or string.find(id, "Alt")
+		or string.find(id, "Win")
+		or id == "Menu"
+		or string.sub(id, 1, 1) == "F"
+end
+
+local function build()
+	if Workspace:FindFirstChild("Keyboard") then
+		return
+	end
+
+	paintLighting()
+	Workspace.FallenPartsDestroyHeight = -80
+
+	local board = Instance.new("Folder")
+	board.Name = "Keyboard"
+	board.Parent = Workspace
+
+	local keysFolder = Instance.new("Folder")
+	keysFolder.Name = "Keys"
+	keysFolder.Parent = board
+
+	local unit = Config.unit()
+	local boardW, boardD = Config.boardSize()
+	local originX = -boardW / 2
+	local originZ = -boardD / 2
+
+	local chassis = makePart({
+		Name = "Chassis",
+		Parent = board,
+		Color = CHASSIS_COLOR,
+		Material = Enum.Material.Metal,
+		Size = Vector3.new(boardW + Config.ChassisPadding * 2, Config.ChassisHeight, boardD + Config.ChassisPadding * 2),
+		CFrame = CFrame.new(0, -Config.ChassisHeight / 2 - 0.05, 0),
+	})
+
+	local glow = makePart({
+		Name = "Underglow",
+		Parent = board,
+		Color = ACCENT,
+		Material = Enum.Material.Neon,
+		CanCollide = false,
+		CastShadow = false,
+		Size = Vector3.new(boardW + Config.ChassisPadding * 2 + 0.4, 0.18, boardD + Config.ChassisPadding * 2 + 0.4),
+		CFrame = CFrame.new(0, -Config.ChassisHeight - 0.02, 0),
+	})
+
+	local light = Instance.new("PointLight")
+	light.Color = ACCENT
+	light.Brightness = 1.6
+	light.Range = 42
+	light.Parent = glow
+
+	for rowIndex, row in ipairs(Config.Rows) do
+		local rowUnits = Config.rowWidth(row)
+		local rowWidth = rowUnits * unit - Config.Gap
+		local x = -rowWidth / 2
+		local z = originZ + (rowIndex - 1) * unit + Config.KeySize / 2
+
+		for _, spec in ipairs(row) do
+			if spec.gap then
+				x += spec.gap * unit
+			else
+				local width = spec.width * unit - Config.Gap
+				local key = makePart({
+					Name = "Key_" .. spec.id,
+					Parent = keysFolder,
+					Color = isModifier(spec.id) and MOD_COLOR or KEY_COLOR,
+					Material = Enum.Material.SmoothPlastic,
+					Size = Vector3.new(width, Config.KeyHeight, Config.KeySize),
+					CFrame = CFrame.new(x + width / 2, Config.KeyHeight / 2, z),
+				})
+				key:SetAttribute("KeyId", spec.id)
+				key:SetAttribute("Label", spec.label)
+				key:SetAttribute("RestY", key.Position.Y)
+				key:SetAttribute("Targetable", table.find(Config.TargetPool, spec.label) ~= nil)
+
+				local cap = makePart({
+					Name = "Cap",
+					Parent = key,
+					Color = isModifier(spec.id) and Color3.fromRGB(40, 46, 62) or KEY_TOP,
+					Material = Enum.Material.SmoothPlastic,
+					CanCollide = false,
+					Size = Vector3.new(math.max(0.4, width - 0.28), 0.12, Config.KeySize - 0.28),
+					CFrame = key.CFrame * CFrame.new(0, Config.KeyHeight / 2 + 0.02, 0),
+				})
+				-- Unanchored so the cap rides with the key when the key is pressed down.
+				cap.Anchored = false
+				cap.Massless = true
+				cap.CanQuery = false
+
+				local weld = Instance.new("WeldConstraint")
+				weld.Part0 = key
+				weld.Part1 = cap
+				weld.Parent = cap
+
+				addLabel(cap, spec.label)
+				x += spec.width * unit
+			end
+		end
+	end
+
+	local space = keysFolder:FindFirstChild("Key_Space")
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Spawn"
+	spawn.Anchored = true
+	spawn.Duration = 0
+	spawn.Neutral = true
+	spawn.Size = Vector3.new(6, 1, 4)
+	spawn.Transparency = 1
+	spawn.CanCollide = false
+	spawn.CFrame = (space and space.CFrame or CFrame.new()) * CFrame.new(0, Config.KeyHeight / 2 + 3.2, 0)
+	spawn.Parent = board
+
+	local void = makePart({
+		Name = "VoidFloor",
+		Parent = board,
+		Color = Color3.fromRGB(6, 8, 14),
+		Material = Enum.Material.SmoothPlastic,
+		CanCollide = false,
+		Size = Vector3.new(400, 1, 400),
+		CFrame = CFrame.new(0, -28, 0),
+	})
+	void.Transparency = 0.15
+
+	-- Keep the unused locals honest: chassis is the walkable rim around the keys.
+	chassis.Reflectance = 0.04
+end
+
+build()
+]]></ProtectedString>
+	</Properties>
+	
+</Item>
+<Item class="Script" referent="RBX6">
+	<Properties>
+		<string name="Name">Game</string>
+		<ProtectedString name="Source"><![CDATA[-- Round loop: light a key, wait until the player stands on it, score, repeat.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+
+local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+if not remotes then
+	remotes = Instance.new("Folder")
+	remotes.Name = "Remotes"
+	remotes.Parent = ReplicatedStorage
+end
+
+local function remote(name)
+	local event = remotes:FindFirstChild(name)
+	if not event then
+		event = Instance.new("RemoteEvent")
+		event.Name = name
+		event.Parent = remotes
+	end
+	return event
+end
+
+local TargetChanged = remote("TargetChanged")
+local HudChanged = remote("HudChanged")
+local RoundEnded = remote("RoundEnded")
+
+local board = Workspace:WaitForChild("Keyboard")
+local keysFolder = board:WaitForChild("Keys")
+local spawn = board:WaitForChild("Spawn")
+
+local keysById = {}
+local targetable = {}
+for _, key in ipairs(keysFolder:GetChildren()) do
+	if key:IsA("BasePart") and key:GetAttribute("KeyId") then
+		keysById[key:GetAttribute("KeyId")] = key
+		if key:GetAttribute("Targetable") then
+			table.insert(targetable, key)
+		end
+	end
+end
+
+local REST_COLOR = {}
+for _, key in ipairs(keysFolder:GetChildren()) do
+	if key:IsA("BasePart") then
+		REST_COLOR[key] = key.Color
+	end
+end
+
+local sessions = {}
+
+local function keyUnder(character)
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return nil
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { keysFolder }
+	local hit = Workspace:Raycast(root.Position, Vector3.new(0, -8, 0), params)
+	if hit and hit.Instance then
+		local key = hit.Instance
+		if key.Name == "Cap" then
+			key = key.Parent
+		end
+		if key and key:GetAttribute("KeyId") then
+			return key
+		end
+	end
+	return nil
+end
+
+local function setPressed(key, pressed)
+	if not key then
+		return
+	end
+	local restY = key:GetAttribute("RestY") or key.Position.Y
+	local goalY = pressed and (restY - Config.PressDepth) or restY
+	local pos = key.Position
+	TweenService:Create(key, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+		CFrame = CFrame.new(pos.X, goalY, pos.Z),
+	}):Play()
+end
+
+local function clearHighlight(key)
+	if not key then
+		return
+	end
+	key.Color = REST_COLOR[key] or key.Color
+	key.Material = Enum.Material.SmoothPlastic
+	local light = key:FindFirstChild("TargetLight")
+	if light then
+		light:Destroy()
+	end
+	local gui = key:FindFirstChild("LabelGui", true)
+	local label = gui and gui:FindFirstChild("Label")
+	if label then
+		label.TextColor3 = Color3.fromRGB(230, 236, 255)
+	end
+end
+
+local function highlight(key)
+	key.Color = Color3.fromRGB(255, 196, 64)
+	key.Material = Enum.Material.Neon
+	local light = Instance.new("PointLight")
+	light.Name = "TargetLight"
+	light.Color = Color3.fromRGB(255, 210, 90)
+	light.Brightness = 2.4
+	light.Range = 16
+	light.Parent = key
+	local gui = key:FindFirstChild("LabelGui", true)
+	local label = gui and gui:FindFirstChild("Label")
+	if label then
+		label.TextColor3 = Color3.fromRGB(28, 22, 8)
+	end
+end
+
+local function pickTarget(previous)
+	if #targetable == 0 then
+		return nil
+	end
+	local choice = targetable[math.random(1, #targetable)]
+	if previous and #targetable > 1 then
+		local guard = 0
+		while choice == previous and guard < 8 do
+			choice = targetable[math.random(1, #targetable)]
+			guard += 1
+		end
+	end
+	return choice
+end
+
+local function pushHud(player)
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	HudChanged:FireClient(player, {
+		score = session.score,
+		combo = session.combo,
+		best = session.best,
+		timeLeft = math.max(0, math.ceil(session.endsAt - os.clock())),
+		target = session.target and session.target:GetAttribute("Label") or "",
+	})
+end
+
+local function setTarget(player, key)
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	if session.target then
+		clearHighlight(session.target)
+	end
+	session.target = key
+	session.targetAt = os.clock()
+	if key then
+		highlight(key)
+		TargetChanged:FireClient(player, key:GetAttribute("Label"), key.Position)
+	end
+	pushHud(player)
+end
+
+local function finishRound(player)
+	local session = sessions[player]
+	if not session or session.finished then
+		return
+	end
+	session.finished = true
+	if session.target then
+		clearHighlight(session.target)
+		session.target = nil
+	end
+	session.best = math.max(session.best, session.score)
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Score.Value = session.score
+		stats.Best.Value = session.best
+	end
+	RoundEnded:FireClient(player, session.score, session.best)
+	pushHud(player)
+end
+
+local function startRound(player)
+	local session = sessions[player]
+	if not session then
+		return
+	end
+	session.score = 0
+	session.combo = 1
+	session.finished = false
+	session.endsAt = os.clock() + Config.RoundSeconds
+	session.standing = nil
+	setTarget(player, pickTarget(nil))
+end
+
+local function ensureStats(player)
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		return stats
+	end
+	stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	stats.Parent = player
+
+	local score = Instance.new("IntValue")
+	score.Name = "Score"
+	score.Parent = stats
+
+	local best = Instance.new("IntValue")
+	best.Name = "Best"
+	best.Parent = stats
+	return stats
+end
+
+local function respawnOnBoard(player)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if root then
+		root.CFrame = spawn.CFrame + Vector3.new(0, 3, 0)
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+end
+
+local function onPlayer(player)
+	ensureStats(player)
+	sessions[player] = {
+		score = 0,
+		combo = 1,
+		best = 0,
+		endsAt = 0,
+		target = nil,
+		finished = true,
+		standing = nil,
+	}
+
+	local function onCharacter(character)
+		local humanoid = character:WaitForChild("Humanoid")
+		humanoid.WalkSpeed = 22
+		humanoid.JumpPower = 52
+		task.wait(0.2)
+		respawnOnBoard(player)
+		startRound(player)
+	end
+
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
+end
+
+Players.PlayerAdded:Connect(onPlayer)
+for _, player in ipairs(Players:GetPlayers()) do
+	onPlayer(player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	local session = sessions[player]
+	if session and session.target then
+		clearHighlight(session.target)
+	end
+	sessions[player] = nil
+end)
+
+local pressedBy = {}
+
+RunService.Heartbeat:Connect(function()
+	for _, player in ipairs(Players:GetPlayers()) do
+		local session = sessions[player]
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if session and root then
+			if root.Position.Y < Config.FallY then
+				session.combo = 1
+				respawnOnBoard(player)
+			end
+
+			local standing = keyUnder(character)
+			if pressedBy[player] ~= standing then
+				if pressedBy[player] then
+					setPressed(pressedBy[player], false)
+				end
+				if standing then
+					setPressed(standing, true)
+				end
+				pressedBy[player] = standing
+			end
+
+			if not session.finished then
+				if os.clock() >= session.endsAt then
+					finishRound(player)
+				elseif standing and session.target and standing == session.target and session.standing ~= standing then
+					local elapsed = os.clock() - (session.targetAt or os.clock())
+					if elapsed <= Config.ComboWindow then
+						session.combo = math.min(Config.MaxCombo, session.combo + 1)
+					else
+						session.combo = 1
+					end
+					session.score += Config.BaseScore * session.combo
+					local stats = player:FindFirstChild("leaderstats")
+					if stats then
+						stats.Score.Value = session.score
+						stats.Best.Value = math.max(stats.Best.Value, session.score)
+						session.best = stats.Best.Value
+					end
+					setTarget(player, pickTarget(session.target))
+				end
+				session.standing = standing
+
+				if session.hudTick == nil or os.clock() - session.hudTick > 0.25 then
+					session.hudTick = os.clock()
+					pushHud(player)
+				end
+			end
+		end
+	end
+end)
+
+-- Clicking the target again after a round starts a new one.
+RoundEnded.OnServerEvent:Connect(function(player)
+	if sessions[player] and sessions[player].finished then
+		startRound(player)
+	end
+end)
+]]></ProtectedString>
+	</Properties>
+	
+</Item>
+</Item>
+	<Item class="StarterPlayer" referent="RBX10">
+	<Properties>
+		<string name="Name">StarterPlayer</string>
+		<bool name="CharacterUseJumpPower">true</bool>
+		<float name="CharacterWalkSpeed">22</float>
+		<float name="CharacterJumpPower">52</float>
+	</Properties>
+	<Item class="StarterPlayerScripts" referent="RBX9">
+	<Properties>
+		<string name="Name">StarterPlayerScripts</string>
+		
+	</Properties>
+	<Item class="LocalScript" referent="RBX8">
+	<Properties>
+		<string name="Name">Client</string>
+		<ProtectedString name="Source"><![CDATA[-- HUD and a beam from the player to the lit key.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local TargetChanged = remotes:WaitForChild("TargetChanged")
+local HudChanged = remotes:WaitForChild("HudChanged")
+local RoundEnded = remotes:WaitForChild("RoundEnded")
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "KeyboardRunHud"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function makeLabel(props)
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = props.BackgroundTransparency or 1
+	label.BackgroundColor3 = props.BackgroundColor3 or Color3.fromRGB(12, 14, 22)
+	label.TextColor3 = props.TextColor3 or Color3.fromRGB(240, 244, 255)
+	label.Font = props.Font or Enum.Font.GothamBold
+	label.TextScaled = true
+	label.Text = props.Text or ""
+	label.Size = props.Size
+	label.Position = props.Position
+	label.AnchorPoint = props.AnchorPoint or Vector2.new(0, 0)
+	label.Parent = props.Parent
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 12)
+	corner.Parent = label
+	return label
+end
+
+local panel = Instance.new("Frame")
+panel.Name = "Panel"
+panel.AnchorPoint = Vector2.new(0.5, 0)
+panel.Position = UDim2.new(0.5, 0, 0, 18)
+panel.Size = UDim2.new(0, 420, 0, 118)
+panel.BackgroundColor3 = Color3.fromRGB(10, 12, 20)
+panel.BackgroundTransparency = 0.18
+panel.Parent = gui
+Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 16)
+
+local title = makeLabel({
+	Parent = panel,
+	Text = "БЕГИ К КЛАВИШЕ",
+	Size = UDim2.new(1, -24, 0, 22),
+	Position = UDim2.new(0, 12, 0, 8),
+	TextColor3 = Color3.fromRGB(150, 168, 210),
+})
+
+local targetLabel = makeLabel({
+	Parent = panel,
+	Text = "—",
+	Size = UDim2.new(0, 92, 0, 72),
+	Position = UDim2.new(0, 14, 0, 34),
+	BackgroundTransparency = 0.05,
+	BackgroundColor3 = Color3.fromRGB(255, 196, 64),
+	TextColor3 = Color3.fromRGB(28, 22, 8),
+})
+
+local stats = makeLabel({
+	Parent = panel,
+	Text = "Счёт 0    Комбо x1    60с",
+	Size = UDim2.new(1, -130, 0, 36),
+	Position = UDim2.new(0, 118, 0, 40),
+	TextColor3 = Color3.fromRGB(236, 240, 255),
+})
+
+local hint = makeLabel({
+	Parent = panel,
+	Text = "WASD — бег, пробел — прыжок",
+	Size = UDim2.new(1, -130, 0, 22),
+	Position = UDim2.new(0, 118, 0, 78),
+	TextColor3 = Color3.fromRGB(150, 168, 210),
+})
+
+local overlay = Instance.new("TextButton")
+overlay.Name = "RoundOver"
+overlay.Visible = false
+overlay.AutoButtonColor = true
+overlay.AnchorPoint = Vector2.new(0.5, 0.5)
+overlay.Position = UDim2.fromScale(0.5, 0.55)
+overlay.Size = UDim2.new(0, 360, 0, 150)
+overlay.BackgroundColor3 = Color3.fromRGB(12, 14, 22)
+overlay.TextColor3 = Color3.fromRGB(255, 255, 255)
+overlay.Font = Enum.Font.GothamBold
+overlay.TextScaled = true
+overlay.Text = ""
+overlay.Parent = gui
+Instance.new("UICorner", overlay).CornerRadius = UDim.new(0, 18)
+
+local beam
+local attachment0
+local attachment1
+local targetPosition
+
+local function ensureBeam()
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return
+	end
+	if not attachment0 or attachment0.Parent ~= root then
+		if beam then
+			beam:Destroy()
+		end
+		attachment0 = Instance.new("Attachment")
+		attachment0.Name = "BeamFrom"
+		attachment0.Parent = root
+
+		attachment1 = Instance.new("Attachment")
+		attachment1.Name = "BeamTo"
+		attachment1.Parent = Workspace.Terrain
+
+		beam = Instance.new("Beam")
+		beam.Attachment0 = attachment0
+		beam.Attachment1 = attachment1
+		beam.Color = ColorSequence.new(Color3.fromRGB(255, 210, 90))
+		beam.Width0 = 0.18
+		beam.Width1 = 0.35
+		beam.FaceCamera = true
+		beam.LightEmission = 0.8
+		beam.Transparency = NumberSequence.new(0.15)
+		beam.Parent = root
+	end
+	if targetPosition and attachment1 then
+		attachment1.WorldPosition = targetPosition + Vector3.new(0, 2.2, 0)
+	end
+end
+
+TargetChanged.OnClientEvent:Connect(function(label, position)
+	targetLabel.Text = label
+	targetPosition = position
+	overlay.Visible = false
+	ensureBeam()
+end)
+
+HudChanged.OnClientEvent:Connect(function(state)
+	targetLabel.Text = state.target ~= "" and state.target or "—"
+	stats.Text = string.format("Счёт %d    Комбо x%d    %dс", state.score, state.combo, state.timeLeft)
+	title.Text = "БЕГИ К КЛАВИШЕ"
+end)
+
+RoundEnded.OnClientEvent:Connect(function(score, best)
+	overlay.Visible = true
+	overlay.Text = string.format("Раунд окончен\nСчёт %d\nРекорд %d\nНажми, чтобы бежать снова", score, best)
+	if beam then
+		beam.Enabled = false
+	end
+end)
+
+overlay.MouseButton1Click:Connect(function()
+	overlay.Visible = false
+	if beam then
+		beam.Enabled = true
+	end
+	RoundEnded:FireServer()
+end)
+
+RunService.RenderStepped:Connect(function()
+	ensureBeam()
+end)
+]]></ProtectedString>
+	</Properties>
+	
+</Item>
+</Item>
+</Item>
+	<Item class="StarterGui" referent="RBX11">
+	<Properties>
+		<string name="Name">StarterGui</string>
+		
+	</Properties>
+	
+</Item>
+	<Item class="Players" referent="RBX12">
+	<Properties>
+		<string name="Name">Players</string>
+		<int name="MaxPlayers">12</int>
+	</Properties>
+	
+</Item>
+	<Item class="SoundService" referent="RBX13">
+	<Properties>
+		<string name="Name">SoundService</string>
+		
+	</Properties>
+	
+</Item>
+</roblox>

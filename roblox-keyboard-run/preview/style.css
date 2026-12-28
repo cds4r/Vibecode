@@ -1,0 +1,181 @@
+:root {
+  color-scheme: dark;
+  --bg: #070910;
+  --panel: rgba(10, 12, 20, 0.82);
+  --text: #eef2ff;
+  --muted: #9aabc8;
+  --gold: #ffc440;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+}
+
+#view {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.hud {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(460px, calc(100% - 24px));
+  pointer-events: none;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 10px 12px 12px;
+  backdrop-filter: blur(10px);
+}
+
+.kicker {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.target {
+  width: 72px;
+  height: 64px;
+  border-radius: 12px;
+  background: var(--gold);
+  color: #1c1608;
+  display: grid;
+  place-items: center;
+  font-size: 32px;
+  font-weight: 800;
+  flex: 0 0 auto;
+}
+
+.meta { min-width: 0; }
+
+#stats {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.hint {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 6, 12, 0.55);
+}
+
+.hidden { display: none; }
+
+.card {
+  width: min(420px, calc(100% - 32px));
+  background: #10141f;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px;
+  padding: 22px;
+  text-align: center;
+}
+
+.card h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+}
+
+.card p {
+  margin: 0 0 16px;
+  color: var(--muted);
+  line-height: 1.45;
+}
+
+button {
+  border: 0;
+  border-radius: 12px;
+  background: var(--gold);
+  color: #1c1608;
+  font-weight: 800;
+  font-size: 16px;
+  padding: 12px 18px;
+  cursor: pointer;
+}
+
+.badge {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  color: var(--muted);
+  font-size: 12px;
+  background: rgba(8, 10, 16, 0.7);
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+
+.touch {
+  position: fixed;
+  inset: auto 0 18px 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 18px;
+  pointer-events: none;
+}
+
+.touch.hidden {
+  display: none;
+}
+
+.stick, .jump {
+  pointer-events: auto;
+}
+
+.stick {
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  position: relative;
+}
+
+.knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 196, 64, 0.9);
+  position: absolute;
+  left: 32px;
+  top: 32px;
+}
+
+.jump {
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  align-self: flex-end;
+}
+
+@media (pointer: coarse) {
+  .hint { display: none; }
+}

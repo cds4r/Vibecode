@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Keyboard Run — визуализация плейса</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23ffc440'/><text x='16' y='22' text-anchor='middle' font-size='16' font-family='sans-serif' fill='%231c1608'>K</text></svg>" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div class="hud">
+    <div class="panel">
+      <div class="kicker">БЕГИ К КЛАВИШЕ</div>
+      <div class="row">
+        <div id="target" class="target">—</div>
+        <div class="meta">
+          <div id="stats">Счёт 0 · Комбо x1 · 60с</div>
+          <div class="hint">WASD — бег · Пробел — прыжок · мышь — камера</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay" class="overlay hidden">
+    <div class="card">
+      <h1>Keyboard Run</h1>
+      <p>Плейс Roblox: огромная клавиатура, нужно добежать до подсвеченной клавиши.</p>
+      <button id="start" type="button">Начать забег</button>
+    </div>
+  </div>
+
+  <div id="result" class="overlay hidden">
+    <div class="card">
+      <h1>Раунд окончен</h1>
+      <p id="resultText"></p>
+      <button id="again" type="button">Бежать снова</button>
+    </div>
+  </div>
+
+  <div class="badge">Визуализация плейса · не Roblox Studio</div>
+
+  <div id="touch" class="touch hidden">
+    <div id="stick" class="stick"><div id="knob" class="knob"></div></div>
+    <button id="jump" class="jump" type="button">Прыжок</button>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
