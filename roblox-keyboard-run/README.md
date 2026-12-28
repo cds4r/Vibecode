@@ -5,8 +5,8 @@
 ## Как открыть плейс
 
 1. Установи [Roblox Studio](https://create.roblox.com/).
-2. Открой файл `SpeedKeyboardEscape.rbxlx`.
-3. Нажми **Play**.
+2. Открой файл `roblox-keyboard-run/SpeedKeyboardEscape.rbxlx` через **File → Open from File**.
+3. Карта уже лежит в Workspace: папка `KeyboardWorld`, клавиши, этапы и стойка доната. Нажми **Play**, чтобы запустить игру.
 4. На компьютере: WASD — бег, пробел — прыжок.
 5. На телефоне и планшете: левый стик Roblox — бег, кнопка прыжка справа. Интерфейс сам уменьшается, магазин открывается на весь экран.
 

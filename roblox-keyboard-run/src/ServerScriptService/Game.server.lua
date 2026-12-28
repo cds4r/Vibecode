@@ -111,16 +111,37 @@ local function teleport(player, stage)
 	end
 end
 
+local function tag(inst, name)
+	if not inst then
+		return nil
+	end
+	local value = inst:GetAttribute(name)
+	if value ~= nil then
+		return value
+	end
+	local child = inst:FindFirstChild(name)
+	if child and (child:IsA("BoolValue") or child:IsA("NumberValue") or child:IsA("IntValue") or child:IsA("StringValue")) then
+		return child.Value
+	end
+	return nil
+end
+
 local function setPressed(key, down)
-	if not key or not key:GetAttribute("RestY") then
+	if not key or tag(key, "RestY") == nil then
 		return
 	end
-	local restY = key:GetAttribute("RestY")
+	local restY = tag(key, "RestY")
 	local y = down and (restY - 0.28) or restY
 	local pos = key.Position
 	TweenService:Create(key, TweenInfo.new(0.07), {
 		CFrame = CFrame.new(pos.X, y, pos.Z),
 	}):Play()
+	local cap = key:FindFirstChild("Cap")
+	if cap and cap.Anchored then
+		TweenService:Create(cap, TweenInfo.new(0.07), {
+			CFrame = CFrame.new(pos.X, y + Config.KeyHeight / 2 + 0.08, pos.Z),
+		}):Play()
+	end
 end
 
 local function rayHit(character)
@@ -479,11 +500,11 @@ RunService.Heartbeat:Connect(function(dt)
 				key = key.Parent
 			end
 
-			if pressed[player] ~= key or not (key and key:GetAttribute("SpeedKey")) then
+			if pressed[player] ~= key or not (key and tag(key, "SpeedKey")) then
 				if pressed[player] then
 					setPressed(pressed[player], false)
 				end
-				if key and key:GetAttribute("SpeedKey") then
+				if key and tag(key, "SpeedKey") then
 					setPressed(key, true)
 					pressed[player] = key
 				else
@@ -491,18 +512,18 @@ RunService.Heartbeat:Connect(function(dt)
 				end
 			end
 
-			if key and key:GetAttribute("SpeedKey") and key ~= s.lastKey then
+			if key and tag(key, "SpeedKey") and key ~= s.lastKey then
 				s.lastKey = key
 				addSpeed(player, 1)
-				local stage = key:GetAttribute("Stage") or 0
+				local stage = tag(key, "Stage") or 0
 				if stage > s.stage + 1 then
 					teleport(player, s.attempt)
 				else
 					s.attempt = stage
 				end
-			elseif part and (part:GetAttribute("Treadmill") or (part.Parent and part.Parent:GetAttribute("Treadmill"))) then
-				local tread = part:GetAttribute("Treadmill") and part or part.Parent
-				local need = tread:GetAttribute("Pass")
+			elseif part and (tag(part, "Treadmill") or (part.Parent and tag(part.Parent, "Treadmill"))) then
+				local tread = tag(part, "Treadmill") and part or part.Parent
+				local need = tag(tread, "Pass")
 				if need and not s.passes[need] then
 					if os.clock() - (s.shopTouch or 0) > 2 then
 						s.shopTouch = os.clock()
@@ -513,21 +534,21 @@ RunService.Heartbeat:Connect(function(dt)
 					s.treadAcc += dt
 					if s.treadAcc >= Config.TreadmillInterval then
 						s.treadAcc = 0
-						addSpeed(player, tread:GetAttribute("Mult") or 1)
+						addSpeed(player, tag(tread, "Mult") or 1)
 					end
 				end
-			elseif part and part:GetAttribute("DonateStand") then
+			elseif part and tag(part, "DonateStand") then
 				if os.clock() - (s.shopTouch or 0) > 1.5 then
 					s.shopTouch = os.clock()
 					OpenShop:FireClient(player)
 				end
-			elseif part and part:GetAttribute("WinPad") then
-				local stage = part:GetAttribute("Stage")
+			elseif part and tag(part, "WinPad") then
+				local stage = tag(part, "Stage")
 				if stage == s.stage + 1 and not s.cleared[stage] then
 					s.cleared[stage] = true
 					s.stage = stage
 					s.attempt = 0
-					local reward = math.floor((part:GetAttribute("Wins") or 1) * (s.passWins or 1))
+					local reward = math.floor((tag(part, "Wins") or 1) * (s.passWins or 1))
 					s.wins += reward
 					local stats = player:FindFirstChild("leaderstats")
 					if stats then
@@ -541,7 +562,7 @@ RunService.Heartbeat:Connect(function(dt)
 						end
 					end)
 				end
-			elseif not (key and key:GetAttribute("SpeedKey")) then
+			elseif not (key and tag(key, "SpeedKey")) then
 				s.lastKey = nil
 			end
 		end
