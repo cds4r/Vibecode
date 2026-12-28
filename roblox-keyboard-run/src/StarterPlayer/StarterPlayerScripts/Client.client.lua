@@ -3,6 +3,8 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 
 local player = Players.LocalPlayer
 local remotes = ReplicatedStorage:WaitForChild("Remotes")
@@ -18,8 +20,12 @@ local Config = require(ReplicatedStorage:WaitForChild("Config"))
 local gui = Instance.new("ScreenGui")
 gui.Name = "SpeedEscapeHud"
 gui.ResetOnSpawn = false
-gui.IgnoreGuiInset = true
+gui.IgnoreGuiInset = false
+gui.ClipToDeviceSafeArea = true
 gui.Parent = player:WaitForChild("PlayerGui")
+pcall(function()
+	gui.ScreenInsets = Enum.ScreenInsets.DeviceSafeInsets
+end)
 
 local function corner(parent, radius)
 	local c = Instance.new("UICorner")
@@ -36,6 +42,14 @@ local function stroke(parent, color)
 	return s
 end
 
+local function limitText(label, maxSize)
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MaxTextSize = maxSize
+	limit.MinTextSize = 11
+	limit.Parent = label
+	return limit
+end
+
 local wins = Instance.new("TextLabel")
 wins.BackgroundColor3 = Color3.fromRGB(62, 32, 22)
 wins.BackgroundTransparency = 0.08
@@ -48,6 +62,7 @@ wins.Text = "Wins  0"
 wins.Parent = gui
 corner(wins, 14)
 stroke(wins, Color3.fromRGB(255, 196, 72))
+limitText(wins, 22)
 
 local speed = Instance.new("TextLabel")
 speed.BackgroundTransparency = 1
@@ -60,6 +75,7 @@ speed.TextColor3 = Color3.fromRGB(255, 255, 255)
 speed.TextStrokeTransparency = 0.4
 speed.Text = "Speed  0"
 speed.Parent = gui
+limitText(speed, 34)
 
 local levelWrap = Instance.new("Frame")
 levelWrap.AnchorPoint = Vector2.new(0.5, 1)
@@ -84,6 +100,7 @@ levelText.TextColor3 = Color3.fromRGB(255, 255, 255)
 levelText.Text = "Level 1"
 levelText.ZIndex = 2
 levelText.Parent = levelWrap
+limitText(levelText, 16)
 
 local function sideButton(text, y, color)
 	local btn = Instance.new("TextButton")
@@ -94,9 +111,11 @@ local function sideButton(text, y, color)
 	btn.TextScaled = true
 	btn.TextColor3 = Color3.fromRGB(42, 22, 16)
 	btn.Text = text
+	btn.AutoButtonColor = true
 	btn.Parent = gui
 	corner(btn, 12)
 	stroke(btn, Color3.fromRGB(255, 236, 200))
+	limitText(btn, 18)
 	return btn
 end
 
@@ -126,9 +145,11 @@ shopBtn.Font = Enum.Font.GothamBlack
 shopBtn.TextScaled = true
 shopBtn.TextColor3 = Color3.fromRGB(42, 22, 16)
 shopBtn.Text = "SHOP"
+shopBtn.AutoButtonColor = true
 shopBtn.Parent = gui
 corner(shopBtn, 12)
 stroke(shopBtn, Color3.fromRGB(255, 236, 200))
+limitText(shopBtn, 20)
 
 local shop = Instance.new("Frame")
 shop.Name = "Shop"
@@ -151,6 +172,7 @@ shopTitle.TextXAlignment = Enum.TextXAlignment.Left
 shopTitle.TextColor3 = Color3.fromRGB(255, 220, 90)
 shopTitle.Text = "DONATE  &  SHOP"
 shopTitle.Parent = shop
+limitText(shopTitle, 22)
 
 local closeBtn = Instance.new("TextButton")
 closeBtn.Size = UDim2.fromOffset(36, 36)
@@ -159,6 +181,7 @@ closeBtn.BackgroundColor3 = Color3.fromRGB(255, 120, 140)
 closeBtn.Font = Enum.Font.GothamBlack
 closeBtn.TextScaled = true
 closeBtn.Text = "X"
+closeBtn.AutoButtonColor = true
 closeBtn.Parent = shop
 corner(closeBtn, 10)
 
@@ -191,6 +214,7 @@ local function shopRow(title, price, color, onBuy)
 	name.TextColor3 = Color3.fromRGB(255, 244, 230)
 	name.Text = title
 	name.Parent = row
+	limitText(name, 18)
 
 	local buy = Instance.new("TextButton")
 	buy.Size = UDim2.fromOffset(108, 34)
@@ -200,8 +224,10 @@ local function shopRow(title, price, color, onBuy)
 	buy.TextScaled = true
 	buy.TextColor3 = Color3.fromRGB(42, 22, 16)
 	buy.Text = price
+	buy.AutoButtonColor = true
 	buy.Parent = row
 	corner(buy, 8)
+	limitText(buy, 16)
 	buy.MouseButton1Click:Connect(onBuy)
 	return row
 end
@@ -217,6 +243,7 @@ local function addHeader(text)
 	header.TextColor3 = Color3.fromRGB(255, 196, 120)
 	header.Text = text
 	header.Parent = list
+	limitText(header, 16)
 	rows += 1
 end
 
@@ -248,7 +275,11 @@ for _, item in ipairs(Config.Donate.passes) do
 	rows += 1
 end
 
-list.CanvasSize = UDim2.fromOffset(0, rows * 54)
+local function refreshCanvas()
+	list.CanvasSize = UDim2.fromOffset(0, layout.AbsoluteContentSize.Y + 12)
+end
+layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(refreshCanvas)
+refreshCanvas()
 
 local function setShop(open)
 	shop.Visible = open
@@ -330,3 +361,85 @@ end)
 player.CharacterAdded:Connect(function()
 	trail = nil
 end)
+
+local sideButtons = { rebirthBtn, trailBtn, stepBtn, tpBtn }
+
+local function layoutHud()
+	local camera = Workspace.CurrentCamera
+	local vp = camera and camera.ViewportSize or Vector2.new(1280, 720)
+	local touch = UserInputService.TouchEnabled
+	local compact = vp.X < 860 or vp.Y < 520
+	local narrow = vp.X < 560
+	local pad = compact and 8 or 16
+
+	if compact then
+		local winsW = math.clamp(math.floor(vp.X * 0.32), 108, 150)
+		local shopW = math.clamp(math.floor(vp.X * 0.26), 88, 120)
+		wins.Size = UDim2.fromOffset(winsW, 36)
+		wins.Position = UDim2.fromOffset(pad, 8)
+		shopBtn.Size = UDim2.fromOffset(shopW, 40)
+		shopBtn.Position = UDim2.new(1, -(shopW + pad), 0, 8)
+		speed.Size = UDim2.fromOffset(math.clamp(math.floor(vp.X * 0.42), 120, 220), 32)
+		speed.Position = UDim2.new(0.5, 0, 0, narrow and 50 or 8)
+
+		local rowY = narrow and 88 or 54
+		local gap = 6
+		local btnW = math.floor((vp.X - pad * 2 - gap * 3) / 4)
+		local btnH = touch and 44 or 36
+		for index, btn in ipairs(sideButtons) do
+			btn.Size = UDim2.fromOffset(btnW, btnH)
+			btn.Position = UDim2.fromOffset(pad + (index - 1) * (btnW + gap), rowY)
+		end
+
+		levelWrap.Size = UDim2.new(narrow and 0.5 or 0.42, 0, 0, 24)
+		levelWrap.Position = UDim2.new(0.5, 0, 1, touch and (narrow and -128 or -100) or -14)
+		shop.Size = UDim2.new(0.94, 0, vp.Y < 560 and 0.84 or 0.76, 0)
+		shop.Position = UDim2.fromScale(0.5, 0.54)
+		closeBtn.Size = UDim2.fromOffset(44, 44)
+		closeBtn.Position = UDim2.new(1, -52, 0, 8)
+	else
+		wins.Size = UDim2.fromOffset(180, 46)
+		wins.Position = UDim2.fromOffset(16, 16)
+		speed.Size = UDim2.fromOffset(320, 52)
+		speed.Position = UDim2.new(0.5, 0, 0, 14)
+		shopBtn.Size = UDim2.fromOffset(132, 46)
+		shopBtn.Position = UDim2.new(1, -148, 0, 16)
+		local ys = { 78, 128, 178, 228 }
+		for index, btn in ipairs(sideButtons) do
+			btn.Size = UDim2.fromOffset(132, 42)
+			btn.Position = UDim2.fromOffset(16, ys[index])
+		end
+		levelWrap.Size = UDim2.fromOffset(420, 28)
+		levelWrap.Position = UDim2.new(0.5, 0, 1, -18)
+		shop.Size = UDim2.fromOffset(460, 420)
+		shop.Position = UDim2.fromScale(0.5, 0.52)
+		closeBtn.Size = UDim2.fromOffset(36, 36)
+		closeBtn.Position = UDim2.new(1, -44, 0, 10)
+	end
+
+	local rowH = (compact or touch) and 52 or 46
+	for _, child in ipairs(list:GetChildren()) do
+		if child:IsA("Frame") then
+			child.Size = UDim2.new(1, -8, 0, rowH)
+			local buy = child:FindFirstChildOfClass("TextButton")
+			if buy then
+				buy.Size = UDim2.fromOffset(compact and 96 or 108, (compact or touch) and 40 or 34)
+				buy.Position = UDim2.new(1, compact and -104 or -116, 0.5, compact and -20 or -17)
+			end
+		end
+	end
+	refreshCanvas()
+end
+
+local function bindCamera(camera)
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(layoutHud)
+	end
+	layoutHud()
+end
+
+bindCamera(Workspace.CurrentCamera)
+Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+	bindCamera(Workspace.CurrentCamera)
+end)
+UserInputService:GetPropertyChangedSignal("TouchEnabled"):Connect(layoutHud)

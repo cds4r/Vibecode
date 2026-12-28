@@ -7,7 +7,8 @@
 1. Установи [Roblox Studio](https://create.roblox.com/).
 2. Открой файл `SpeedKeyboardEscape.rbxlx`.
 3. Нажми **Play**.
-4. WASD — бег, пробел — прыжок.
+4. На компьютере: WASD — бег, пробел — прыжок.
+5. На телефоне и планшете: левый стик Roblox — бег, кнопка прыжка справа. Интерфейс сам уменьшается, магазин открывается на весь экран.
 
 Пересобрать плейс из исходников:
 
@@ -35,6 +36,7 @@ python -m http.server 8765 --bind 127.0.0.1
 - После Wins персонаж возвращается в хаб.
 - Падение возвращает к началу текущего этапа.
 - Кнопка **SHOP** и золотая стойка в хабе открывают донат: Robux-донаты, бусты Speed/Wins и геймпассы x2 Speed, x2 Wins, Diamond/Admin Treadmill, VIP.
+- Интерфейс подстраивается под телефон и планшет: кнопки крупнее, магазин на весь экран, полоска Level поднимается над кнопкой прыжка.
 
 ## Донат
 
@@ -52,5 +54,5 @@ python -m http.server 8765 --bind 127.0.0.1
 | `src/ReplicatedStorage/Config.lua` | Этапы, магазин, донат, формулы скорости |
 | `src/ServerScriptService/BuildMap.server.lua` | Лобби, дорожка, этапы |
 | `src/ServerScriptService/Game.server.lua` | Speed, Wins, rebirth, донат и геймпассы |
-| `src/StarterPlayer/StarterPlayerScripts/Client.client.lua` | Интерфейс |
+| `src/StarterPlayer/StarterPlayerScripts/Client.client.lua` | Интерфейс для компьютера, телефона и планшета |
 | `SpeedKeyboardEscape.rbxlx` | Готовый плейс для Studio |

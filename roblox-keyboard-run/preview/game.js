@@ -415,6 +415,7 @@ function start() {
   document.getElementById("overlay").classList.add("hidden");
   resetAvatar(0);
   hud();
+  syncTouch();
 }
 
 resetAvatar(0);
@@ -447,17 +448,19 @@ const stick = document.getElementById("stick");
 const knob = document.getElementById("knob");
 function setStick(clientX, clientY) {
   const rect = stick.getBoundingClientRect();
+  const radius = Math.max(28, rect.width * 0.32);
+  const knobSize = knob.offsetWidth || 48;
   let dx = clientX - (rect.left + rect.width / 2);
   let dy = clientY - (rect.top + rect.height / 2);
   const len = Math.hypot(dx, dy) || 1;
-  if (len > 36) {
-    dx = (dx / len) * 36;
-    dy = (dy / len) * 36;
+  if (len > radius) {
+    dx = (dx / len) * radius;
+    dy = (dy / len) * radius;
   }
-  knob.style.left = `${32 + dx}px`;
-  knob.style.top = `${32 + dy}px`;
-  touchMove.x = dx / 36;
-  touchMove.y = dy / 36;
+  knob.style.left = `${rect.width / 2 - knobSize / 2 + dx}px`;
+  knob.style.top = `${rect.height / 2 - knobSize / 2 + dy}px`;
+  touchMove.x = dx / radius;
+  touchMove.y = dy / radius;
 }
 stick.addEventListener("pointerdown", (e) => {
   stick.setPointerCapture(e.pointerId);
@@ -469,16 +472,22 @@ stick.addEventListener("pointermove", (e) => {
 stick.addEventListener("pointerup", () => {
   touchMove.x = 0;
   touchMove.y = 0;
-  knob.style.left = "32px";
-  knob.style.top = "32px";
+  knob.style.left = "";
+  knob.style.top = "";
 });
 document.getElementById("jump").addEventListener("pointerdown", () => keysDown.add("Space"));
 document.getElementById("jump").addEventListener("pointerup", () => keysDown.delete("Space"));
 
 const shotView = new URLSearchParams(location.search).get("view");
-if (!shotView && matchMedia("(pointer: coarse)").matches && innerWidth < 980) {
-  document.getElementById("touch").classList.remove("hidden");
+function syncTouch() {
+  const mobileShot = shotView === "phone" || shotView === "tablet" || shotView === "phone-shop";
+  const narrow = innerWidth < 900 || innerHeight < 520;
+  const touchUi = mobileShot || narrow || matchMedia("(pointer: coarse)").matches;
+  const menuOpen = !document.getElementById("overlay").classList.contains("hidden");
+  document.getElementById("touch").classList.toggle("hidden", !touchUi || menuOpen);
 }
+syncTouch();
+addEventListener("resize", syncTouch);
 
 document.getElementById("start").addEventListener("click", start);
 document.getElementById("shopbtn").addEventListener("click", () => {
@@ -688,6 +697,16 @@ addEventListener("resize", () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
+
+if (shotView === "phone" || shotView === "tablet" || shotView === "phone-shop") {
+  state.playing = true;
+  document.getElementById("overlay").classList.add("hidden");
+  state.speed = 48;
+  state.wins = 6;
+  if (shotView === "phone-shop") document.getElementById("shop").classList.remove("hidden");
+  hud();
+  syncTouch();
+}
 
 if (shotView === "shop") {
   state.playing = true;
