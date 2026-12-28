@@ -10,26 +10,29 @@
 <body>
   <canvas id="view"></canvas>
 
-  <div class="hud">
-    <div id="speed" class="speed">Speed 0</div>
-    <div id="info" class="info">Level 1 · Wins 0 · Stage 0 · x1</div>
-  </div>
+  <div id="wins" class="wins">Wins  0</div>
+  <div id="speed" class="speed">Speed  0</div>
 
   <div class="side">
-    <button id="rebirth" type="button">Rebirth с Lv 10</button>
-    <button id="shop2" type="button">Шаг x2 · 5 Wins</button>
-    <button id="shop3" type="button">Шаг x3 · 15 Wins</button>
+    <button id="rebirth" type="button">Rebirth Lv15</button>
+    <button id="trail" type="button">Trails</button>
+    <button id="step" type="button">+2 Speed</button>
+    <button id="tp" type="button">Teleport</button>
+  </div>
+
+  <div class="levelbar">
+    <div id="levelfill" class="levelfill"></div>
+    <div id="level" class="level">Level 1</div>
   </div>
 
   <div id="popup" class="popup"></div>
-  <div class="hint">Шаг по клавише = +Speed · жёлтая кнопка в конце этапа = Wins · дорожка слева фармит скорость</div>
-  <div class="badge">Визуализация плейса · +1 Speed Keyboard Escape</div>
+  <div class="badge">Визуализация плейса</div>
 
   <div id="overlay" class="overlay">
     <div class="card">
       <h1>+1 Speed Keyboard Escape</h1>
-      <p>Беги по гигантским клавишам. Каждый шаг даёт скорость. Пройди этап и наступи на жёлтую кнопку WIN.</p>
-      <button id="start" type="button">Начать</button>
+      <p>Шоколадные и карамельные клавиши. Каждый шаг даёт Speed. В конце этапа жёлтая кнопка Wins.</p>
+      <button id="start" type="button">Играть</button>
     </div>
   </div>
 

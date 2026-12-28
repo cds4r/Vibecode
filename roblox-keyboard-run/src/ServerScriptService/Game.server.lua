@@ -1,8 +1,9 @@
--- Speed farm, stage wins, treadmill, shop, and rebirth.
+-- Speed farm, stage wins, treadmills, trails, teleport, and rebirth.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
@@ -22,19 +23,24 @@ local HudChanged = remote("HudChanged")
 local Popup = remote("Popup")
 local BuyItem = remote("BuyItem")
 local Rebirth = remote("Rebirth")
+local TeleportStage = remote("TeleportStage")
 
 local world = Workspace:WaitForChild("KeyboardWorld")
 local keysFolder = world:WaitForChild("Keys")
-local pads = world:WaitForChild("Pads")
 local checks = world:WaitForChild("Checkpoints")
-local treadmill = world:WaitForChild("Treadmill")
-local spawn = world:WaitForChild("Spawn")
 
 local sessions = {}
+local pressed = {}
 
 local function checkpointFor(stage)
-	local part = checks:FindFirstChild("Checkpoint" .. tostring(stage))
-	return part or checks:FindFirstChild("Checkpoint0")
+	return checks:FindFirstChild("Checkpoint" .. tostring(stage)) or checks:FindFirstChild("Checkpoint0")
+end
+
+local function trailPayload(color)
+	if not color then
+		return nil
+	end
+	return { color.R, color.G, color.B }
 end
 
 local function pushHud(player)
@@ -50,7 +56,7 @@ local function pushHud(player)
 		mult = s.mult,
 		step = s.step,
 		rebirths = s.rebirths,
-		trail = s.trail,
+		trailColor = trailPayload(s.trailColor),
 		canRebirth = Config.levelFromSpeed(s.speed) >= Config.RebirthLevel,
 	})
 end
@@ -64,7 +70,7 @@ local function applySpeed(player)
 	end
 end
 
-local function addSpeed(player, amount, reason)
+local function addSpeed(player, amount)
 	local s = sessions[player]
 	if not s then
 		return
@@ -75,9 +81,10 @@ local function addSpeed(player, amount, reason)
 	if stats then
 		stats.Speed.Value = s.speed
 		stats.Level.Value = Config.levelFromSpeed(s.speed)
+		stats.Wins.Value = s.wins
 	end
 	applySpeed(player)
-	Popup:FireClient(player, "+" .. gained, reason or "step")
+	Popup:FireClient(player, "+" .. gained)
 	pushHud(player)
 end
 
@@ -89,6 +96,18 @@ local function teleport(player, stage)
 		root.CFrame = check.CFrame
 		root.AssemblyLinearVelocity = Vector3.zero
 	end
+end
+
+local function setPressed(key, down)
+	if not key or not key:GetAttribute("RestY") then
+		return
+	end
+	local restY = key:GetAttribute("RestY")
+	local y = down and (restY - 0.28) or restY
+	local pos = key.Position
+	TweenService:Create(key, TweenInfo.new(0.07), {
+		CFrame = CFrame.new(pos.X, y, pos.Z),
+	}):Play()
 end
 
 local function rayHit(character)
@@ -130,7 +149,7 @@ local function onPlayer(player)
 		mult = 1,
 		step = 1,
 		rebirths = 0,
-		trail = false,
+		trailColor = nil,
 		owned = {},
 		lastKey = nil,
 		treadAcc = 0,
@@ -157,21 +176,28 @@ for _, player in ipairs(Players:GetPlayers()) do
 end
 
 Players.PlayerRemoving:Connect(function(player)
+	if pressed[player] then
+		setPressed(pressed[player], false)
+	end
+	pressed[player] = nil
 	sessions[player] = nil
 end)
+
+local function findShop(itemId)
+	for _, entry in ipairs(Config.Shop) do
+		if entry.id == itemId then
+			return entry
+		end
+	end
+	return nil
+end
 
 BuyItem.OnServerEvent:Connect(function(player, itemId)
 	local s = sessions[player]
 	if not s or type(itemId) ~= "string" then
 		return
 	end
-	local item
-	for _, entry in ipairs(Config.Shop) do
-		if entry.id == itemId then
-			item = entry
-			break
-		end
-	end
+	local item = findShop(itemId)
 	if not item or s.owned[item.id] or s.wins < item.cost then
 		return
 	end
@@ -180,8 +206,11 @@ BuyItem.OnServerEvent:Connect(function(player, itemId)
 	if item.stepMult then
 		s.step = math.max(s.step, item.stepMult)
 	end
+	if item.mult then
+		s.mult *= item.mult
+	end
 	if item.trail then
-		s.trail = true
+		s.trailColor = item.trail
 	end
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
@@ -196,7 +225,7 @@ Rebirth.OnServerEvent:Connect(function(player)
 		return
 	end
 	s.rebirths += 1
-	s.mult = 1 + s.rebirths * Config.RebirthBonus
+	s.mult = (1 + s.rebirths * Config.RebirthBonus) * (s.owned.green and 1.5 or 1) * (s.owned.blue and 2 or 1)
 	s.speed = 0
 	s.stage = 0
 	s.attempt = 0
@@ -209,7 +238,28 @@ Rebirth.OnServerEvent:Connect(function(player)
 	end
 	applySpeed(player)
 	teleport(player, 0)
-	Popup:FireClient(player, "Rebirth x" .. string.format("%.1f", s.mult), "rebirth")
+	Popup:FireClient(player, "Rebirth x" .. string.format("%.1f", s.mult))
+	pushHud(player)
+end)
+
+TeleportStage.OnServerEvent:Connect(function(player)
+	local s = sessions[player]
+	if not s then
+		return
+	end
+	local nextStage = math.min(#Config.Stages, s.stage + 1)
+	local cost = nextStage * 2
+	if s.wins < cost then
+		Popup:FireClient(player, "Нужно " .. cost .. " Wins")
+		return
+	end
+	s.wins -= cost
+	s.attempt = nextStage
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Wins.Value = s.wins
+	end
+	teleport(player, nextStage)
 	pushHud(player)
 end)
 
@@ -225,46 +275,60 @@ RunService.Heartbeat:Connect(function(dt)
 
 			local hit = rayHit(character)
 			local part = hit and hit.Instance
-			if part then
-				if part:GetAttribute("SpeedKey") and part ~= s.lastKey then
-					s.lastKey = part
-					addSpeed(player, 1, "step")
-					local stage = part:GetAttribute("Stage") or 0
-					if stage > s.stage + 1 then
-						teleport(player, s.attempt)
-					elseif stage == s.stage + 1 or stage == 0 or stage <= s.stage then
-						s.attempt = stage
-					end
-				elseif part:GetAttribute("Treadmill") or part.Parent == treadmill then
-					s.treadAcc += dt
-					if s.treadAcc >= Config.TreadmillInterval then
-						s.treadAcc = 0
-						addSpeed(player, 1, "treadmill")
-					end
-				elseif part:GetAttribute("WinPad") then
-					local stage = part:GetAttribute("Stage")
-					if stage == s.stage + 1 and not s.cleared[stage] then
-						s.cleared[stage] = true
-						s.stage = stage
-						local reward = part:GetAttribute("Wins") or 1
-						s.wins += reward
-						local stats = player:FindFirstChild("leaderstats")
-						if stats then
-							stats.Wins.Value = s.wins
-						end
-						Popup:FireClient(player, "+" .. reward .. " Wins", "win")
-						pushHud(player)
-					end
-				elseif part:GetAttribute("Safe") then
-					local stage = part:GetAttribute("Stage")
-					if stage and stage > s.stage and s.cleared[stage] then
-						s.stage = stage
-					end
-				else
-					if not part:GetAttribute("SpeedKey") then
-						s.lastKey = nil
-					end
+			local key = part
+			if key and key.Name == "Cap" then
+				key = key.Parent
+			end
+
+			if pressed[player] ~= key or not (key and key:GetAttribute("SpeedKey")) then
+				if pressed[player] then
+					setPressed(pressed[player], false)
 				end
+				if key and key:GetAttribute("SpeedKey") then
+					setPressed(key, true)
+					pressed[player] = key
+				else
+					pressed[player] = nil
+				end
+			end
+
+			if key and key:GetAttribute("SpeedKey") and key ~= s.lastKey then
+				s.lastKey = key
+				addSpeed(player, 1)
+				local stage = key:GetAttribute("Stage") or 0
+				if stage > s.stage + 1 then
+					teleport(player, s.attempt)
+				else
+					s.attempt = stage
+				end
+			elseif part and (part:GetAttribute("Treadmill") or (part.Parent and part.Parent:GetAttribute("Treadmill"))) then
+				s.treadAcc += dt
+				if s.treadAcc >= Config.TreadmillInterval then
+					s.treadAcc = 0
+					addSpeed(player, 1)
+				end
+			elseif part and part:GetAttribute("WinPad") then
+				local stage = part:GetAttribute("Stage")
+				if stage == s.stage + 1 and not s.cleared[stage] then
+					s.cleared[stage] = true
+					s.stage = stage
+					s.attempt = 0
+					local reward = part:GetAttribute("Wins") or 1
+					s.wins += reward
+					local stats = player:FindFirstChild("leaderstats")
+					if stats then
+						stats.Wins.Value = s.wins
+					end
+					Popup:FireClient(player, "+" .. reward .. " Wins")
+					pushHud(player)
+					task.delay(0.45, function()
+						if sessions[player] then
+							teleport(player, 0)
+						end
+					end)
+				end
+			elseif not (key and key:GetAttribute("SpeedKey")) then
+				s.lastKey = nil
 			end
 		end
 	end
