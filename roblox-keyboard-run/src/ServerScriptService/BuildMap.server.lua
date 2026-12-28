@@ -67,10 +67,10 @@ end
 local function addBillboard(parent, text, color)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Sign"
-	gui.Size = UDim2.fromOffset(150, 34)
+	gui.Size = UDim2.fromOffset(220, 44)
 	gui.StudsOffset = Vector3.new(0, 4.2, 0)
 	gui.AlwaysOnTop = false
-	gui.MaxDistance = 42
+	gui.MaxDistance = 55
 	gui.LightInfluence = 0
 	gui.Parent = parent
 
@@ -87,6 +87,7 @@ local function addBillboard(parent, text, color)
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(255, 196, 92)
 	stroke.Thickness = 2
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = label
 end
 

@@ -36,8 +36,8 @@ local world = Workspace:WaitForChild("KeyboardWorld")
 for _, gui in ipairs(world:GetDescendants()) do
 	if gui:IsA("BillboardGui") then
 		gui.AlwaysOnTop = false
-		gui.MaxDistance = 42
-		gui.Size = UDim2.fromOffset(150, 34)
+		gui.MaxDistance = 55
+		gui.Size = UDim2.fromOffset(220, 44)
 		gui.StudsOffset = Vector3.new(0, 4.2, 0)
 	end
 end

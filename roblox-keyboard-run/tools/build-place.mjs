@@ -100,7 +100,7 @@ function billboard(text) {
     "TextLabel",
     [
       item("UICorner", "UICorner", "", `<UDim name="CornerRadius"><S>0</S><O>12</O></UDim>`),
-      item("UIStroke", "UIStroke", "", `<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>`),
+      item("UIStroke", "UIStroke", "", `<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>`),
     ].join("\n"),
     `<bool name="TextScaled">true</bool>
 		<string name="Text">${text}</string>
@@ -115,10 +115,10 @@ function billboard(text) {
     "Sign",
     label,
     `<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>`
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>`
   );
 }
 

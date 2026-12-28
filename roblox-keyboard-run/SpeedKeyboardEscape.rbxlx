@@ -41123,10 +41123,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX1377">
 	<Properties>
@@ -41149,7 +41149,7 @@
 <Item class="UIStroke" referent="RBX1376">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -41228,10 +41228,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX2189">
 	<Properties>
@@ -41254,7 +41254,7 @@
 <Item class="UIStroke" referent="RBX2188">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -41333,10 +41333,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX2903">
 	<Properties>
@@ -41359,7 +41359,7 @@
 <Item class="UIStroke" referent="RBX2902">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -41438,10 +41438,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX3435">
 	<Properties>
@@ -41464,7 +41464,7 @@
 <Item class="UIStroke" referent="RBX3434">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -41543,10 +41543,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX4149">
 	<Properties>
@@ -41569,7 +41569,7 @@
 <Item class="UIStroke" referent="RBX4148">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -42436,10 +42436,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX576">
 	<Properties>
@@ -42462,7 +42462,7 @@
 <Item class="UIStroke" referent="RBX575">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -42745,10 +42745,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX536">
 	<Properties>
@@ -42771,7 +42771,7 @@
 <Item class="UIStroke" referent="RBX535">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -42830,10 +42830,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX544">
 	<Properties>
@@ -42856,7 +42856,7 @@
 <Item class="UIStroke" referent="RBX543">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -42922,10 +42922,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX552">
 	<Properties>
@@ -42948,7 +42948,7 @@
 <Item class="UIStroke" referent="RBX551">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -43014,10 +43014,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX561">
 	<Properties>
@@ -43040,7 +43040,7 @@
 <Item class="UIStroke" referent="RBX560">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -43074,10 +43074,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX569">
 	<Properties>
@@ -43100,7 +43100,7 @@
 <Item class="UIStroke" referent="RBX568">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -43127,10 +43127,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX583">
 	<Properties>
@@ -43153,7 +43153,7 @@
 <Item class="UIStroke" referent="RBX582">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -43212,10 +43212,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX1386">
 	<Properties>
@@ -43238,7 +43238,7 @@
 <Item class="UIStroke" referent="RBX1385">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -43265,10 +43265,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX1395">
 	<Properties>
@@ -43291,7 +43291,7 @@
 <Item class="UIStroke" referent="RBX1394">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -43350,10 +43350,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX2198">
 	<Properties>
@@ -43376,7 +43376,7 @@
 <Item class="UIStroke" referent="RBX2197">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -43403,10 +43403,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX2207">
 	<Properties>
@@ -43429,7 +43429,7 @@
 <Item class="UIStroke" referent="RBX2206">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -43488,10 +43488,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX2912">
 	<Properties>
@@ -43514,7 +43514,7 @@
 <Item class="UIStroke" referent="RBX2911">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -43541,10 +43541,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX2921">
 	<Properties>
@@ -43567,7 +43567,7 @@
 <Item class="UIStroke" referent="RBX2920">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -43626,10 +43626,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX3444">
 	<Properties>
@@ -43652,7 +43652,7 @@
 <Item class="UIStroke" referent="RBX3443">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -43679,10 +43679,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX3453">
 	<Properties>
@@ -43705,7 +43705,7 @@
 <Item class="UIStroke" referent="RBX3452">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -43764,10 +43764,10 @@
 	<Properties>
 		<string name="Name">Sign</string>
 		<bool name="AlwaysOnTop">false</bool>
-		<float name="MaxDistance">42</float>
+		<float name="MaxDistance">55</float>
 		<float name="LightInfluence">0</float>
 		<Vector3 name="StudsOffset"><X>0</X><Y>4.2</Y><Z>0</Z></Vector3>
-		<UDim2 name="Size"><XS>0</XS><XO>150</XO><YS>0</YS><YO>34</YO></UDim2>
+		<UDim2 name="Size"><XS>0</XS><XO>220</XO><YS>0</YS><YO>44</YO></UDim2>
 	</Properties>
 	<Item class="TextLabel" referent="RBX4158">
 	<Properties>
@@ -43790,7 +43790,7 @@
 <Item class="UIStroke" referent="RBX4157">
 	<Properties>
 		<string name="Name">UIStroke</string>
-		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float>
+		<Color3 name="Color"><R>1</R><G>0.768</G><B>0.361</B></Color3><float name="Thickness">2</float><token name="ApplyStrokeMode">1</token>
 	</Properties>
 	
 </Item>
@@ -44042,10 +44042,10 @@ end
 local function addBillboard(parent, text, color)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Sign"
-	gui.Size = UDim2.fromOffset(150, 34)
+	gui.Size = UDim2.fromOffset(220, 44)
 	gui.StudsOffset = Vector3.new(0, 4.2, 0)
 	gui.AlwaysOnTop = false
-	gui.MaxDistance = 42
+	gui.MaxDistance = 55
 	gui.LightInfluence = 0
 	gui.Parent = parent
 
@@ -44062,6 +44062,7 @@ local function addBillboard(parent, text, color)
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(255, 196, 92)
 	stroke.Thickness = 2
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	stroke.Parent = label
 end
 
@@ -44471,8 +44472,8 @@ local world = Workspace:WaitForChild("KeyboardWorld")
 for _, gui in ipairs(world:GetDescendants()) do
 	if gui:IsA("BillboardGui") then
 		gui.AlwaysOnTop = false
-		gui.MaxDistance = 42
-		gui.Size = UDim2.fromOffset(150, 34)
+		gui.MaxDistance = 55
+		gui.Size = UDim2.fromOffset(220, 44)
 		gui.StudsOffset = Vector3.new(0, 4.2, 0)
 	end
 end
