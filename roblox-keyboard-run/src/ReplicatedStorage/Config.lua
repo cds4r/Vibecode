@@ -21,6 +21,45 @@ Config.Shop = {
 	{ id = "step2", name = "+2 Speed", cost = 8, stepMult = 2 },
 }
 
+-- Вставь сюда ID из Creator Dashboard. Пока ID = 0, покупка работает только тестом в Studio.
+Config.Donate = {
+	products = {
+		{ id = "donate10", name = "Донат 10", robux = 10, productId = 0, kind = "donate" },
+		{ id = "donate50", name = "Донат 50", robux = 50, productId = 0, kind = "donate" },
+		{ id = "donate100", name = "Донат 100", robux = 100, productId = 0, kind = "donate" },
+		{ id = "donate500", name = "Донат 500", robux = 500, productId = 0, kind = "donate" },
+		{ id = "speed1k", name = "+1,000 Speed", robux = 25, productId = 0, kind = "speed", amount = 1000 },
+		{ id = "speed10k", name = "+10,000 Speed", robux = 99, productId = 0, kind = "speed", amount = 10000 },
+		{ id = "wins25", name = "+25 Wins", robux = 49, productId = 0, kind = "wins", amount = 25 },
+		{ id = "wins100", name = "+100 Wins", robux = 149, productId = 0, kind = "wins", amount = 100 },
+	},
+	passes = {
+		{ id = "speed2", name = "x2 Speed", robux = 99, passId = 0, speedMult = 2 },
+		{ id = "wins2", name = "x2 Wins", robux = 149, passId = 0, winsMult = 2 },
+		{ id = "diamond", name = "Diamond Treadmill", robux = 199, passId = 0, treadmill = 9 },
+		{ id = "vip", name = "VIP", robux = 249, passId = 0, speedMult = 1.5, winsMult = 1.5 },
+		{ id = "admin", name = "Admin Treadmill", robux = 399, passId = 0, treadmill = 100 },
+	},
+}
+
+function Config.findProduct(id)
+	for _, item in ipairs(Config.Donate.products) do
+		if item.id == id or (type(id) == "number" and item.productId > 0 and item.productId == id) then
+			return item
+		end
+	end
+	return nil
+end
+
+function Config.findPass(id)
+	for _, item in ipairs(Config.Donate.passes) do
+		if item.id == id or (type(id) == "number" and item.passId > 0 and item.passId == id) then
+			return item
+		end
+	end
+	return nil
+end
+
 Config.Stages = {
 	{ name = "Stage 1", wins = 1, rows = 14, width = 8, gapEvery = 0, theme = "choco", recommend = 0 },
 	{ name = "Stage 2", wins = 3, rows = 16, width = 8, gapEvery = 7, theme = "candy", recommend = 40 },

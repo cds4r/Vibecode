@@ -53,6 +53,45 @@ Config.Shop = {
 	{ id = "step2", name = "+2 Speed", cost = 8, stepMult = 2 },
 }
 
+-- Вставь сюда ID из Creator Dashboard. Пока ID = 0, покупка работает только тестом в Studio.
+Config.Donate = {
+	products = {
+		{ id = "donate10", name = "Донат 10", robux = 10, productId = 0, kind = "donate" },
+		{ id = "donate50", name = "Донат 50", robux = 50, productId = 0, kind = "donate" },
+		{ id = "donate100", name = "Донат 100", robux = 100, productId = 0, kind = "donate" },
+		{ id = "donate500", name = "Донат 500", robux = 500, productId = 0, kind = "donate" },
+		{ id = "speed1k", name = "+1,000 Speed", robux = 25, productId = 0, kind = "speed", amount = 1000 },
+		{ id = "speed10k", name = "+10,000 Speed", robux = 99, productId = 0, kind = "speed", amount = 10000 },
+		{ id = "wins25", name = "+25 Wins", robux = 49, productId = 0, kind = "wins", amount = 25 },
+		{ id = "wins100", name = "+100 Wins", robux = 149, productId = 0, kind = "wins", amount = 100 },
+	},
+	passes = {
+		{ id = "speed2", name = "x2 Speed", robux = 99, passId = 0, speedMult = 2 },
+		{ id = "wins2", name = "x2 Wins", robux = 149, passId = 0, winsMult = 2 },
+		{ id = "diamond", name = "Diamond Treadmill", robux = 199, passId = 0, treadmill = 9 },
+		{ id = "vip", name = "VIP", robux = 249, passId = 0, speedMult = 1.5, winsMult = 1.5 },
+		{ id = "admin", name = "Admin Treadmill", robux = 399, passId = 0, treadmill = 100 },
+	},
+}
+
+function Config.findProduct(id)
+	for _, item in ipairs(Config.Donate.products) do
+		if item.id == id or (type(id) == "number" and item.productId > 0 and item.productId == id) then
+			return item
+		end
+	end
+	return nil
+end
+
+function Config.findPass(id)
+	for _, item in ipairs(Config.Donate.passes) do
+		if item.id == id or (type(id) == "number" and item.passId > 0 and item.passId == id) then
+			return item
+		end
+	end
+	return nil
+end
+
 Config.Stages = {
 	{ name = "Stage 1", wins = 1, rows = 14, width = 8, gapEvery = 0, theme = "choco", recommend = 0 },
 	{ name = "Stage 2", wins = 3, rows = 16, width = 8, gapEvery = 7, theme = "candy", recommend = 40 },
@@ -295,6 +334,7 @@ local function treadmill(parent, position, title)
 		CFrame = CFrame.new(position),
 	})
 	pad:SetAttribute("Treadmill", true)
+	pad:SetAttribute("Mult", 1)
 	makePart({
 		Name = "Belt",
 		Parent = pad,
@@ -435,6 +475,34 @@ local function build()
 	treadmill(world, Vector3.new(-24, 0.4, 2), "Chocolate Treadmill  x1")
 	treadmill(world, Vector3.new(24, 0.4, 2), "Candy Treadmill  x1")
 
+	local diamond = treadmill(world, Vector3.new(-24, 0.4, 16), "Diamond Treadmill  x9")
+	diamond.Color = Color3.fromRGB(120, 210, 255)
+	diamond:SetAttribute("Mult", 9)
+	diamond:SetAttribute("Pass", "diamond")
+
+	local admin = treadmill(world, Vector3.new(24, 0.4, 16), "Admin Treadmill  x100")
+	admin.Color = Color3.fromRGB(255, 214, 72)
+	admin:SetAttribute("Mult", 100)
+	admin:SetAttribute("Pass", "admin")
+
+	local donate = makePart({
+		Name = "DonateStand",
+		Parent = world,
+		Color = Color3.fromRGB(255, 196, 72),
+		Material = Enum.Material.Neon,
+		Size = Vector3.new(8, 1.2, 8),
+		CFrame = CFrame.new(0, 0.7, -16),
+	})
+	donate:SetAttribute("DonateStand", true)
+	addBillboard(donate, "DONATE  ·  SHOP", Color3.fromRGB(255, 240, 160))
+	makePart({
+		Name = "DonateSign",
+		Parent = decor,
+		Color = Color3.fromRGB(62, 32, 22),
+		Size = Vector3.new(10, 6, 0.5),
+		CFrame = CFrame.new(0, 5, -20),
+	})
+
 	local board = makePart({
 		Name = "WinsBoard",
 		Parent = decor,
@@ -551,6 +619,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
+local MarketplaceService = game:GetService("MarketplaceService")
+local DataStoreService = game:GetService("DataStoreService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
@@ -570,6 +640,8 @@ local Popup = remote("Popup")
 local BuyItem = remote("BuyItem")
 local Rebirth = remote("Rebirth")
 local TeleportStage = remote("TeleportStage")
+local PromptBuy = remote("PromptBuy")
+local OpenShop = remote("OpenShop")
 
 local world = Workspace:WaitForChild("KeyboardWorld")
 local keysFolder = world:WaitForChild("Keys")
@@ -577,6 +649,9 @@ local checks = world:WaitForChild("Checkpoints")
 
 local sessions = {}
 local pressed = {}
+local refreshPasses
+local receiptStore = DataStoreService:GetDataStore("SpeedEscapeReceipts")
+local grantedReceipts = {}
 
 local function checkpointFor(stage)
 	return checks:FindFirstChild("Checkpoint" .. tostring(stage)) or checks:FindFirstChild("Checkpoint0")
@@ -604,6 +679,8 @@ local function pushHud(player)
 		rebirths = s.rebirths,
 		trailColor = trailPayload(s.trailColor),
 		canRebirth = Config.levelFromSpeed(s.speed) >= Config.RebirthLevel,
+		passes = s.passes,
+		donated = s.donated,
 	})
 end
 
@@ -621,7 +698,7 @@ local function addSpeed(player, amount)
 	if not s then
 		return
 	end
-	local gained = math.max(1, math.floor(amount * s.mult * s.step))
+	local gained = math.max(1, math.floor(amount * s.mult * s.step * (s.passSpeed or 1)))
 	s.speed += gained
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
@@ -675,7 +752,7 @@ local function ensureStats(player)
 	stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	stats.Parent = player
-	for _, name in ipairs({ "Speed", "Wins", "Level" }) do
+	for _, name in ipairs({ "Speed", "Wins", "Level", "Donated" }) do
 		local value = Instance.new("IntValue")
 		value.Name = name
 		value.Parent = stats
@@ -699,6 +776,11 @@ local function onPlayer(player)
 		owned = {},
 		lastKey = nil,
 		treadAcc = 0,
+		passes = {},
+		passSpeed = 1,
+		passWins = 1,
+		donated = 0,
+		shopTouch = 0,
 	}
 
 	local function onCharacter(character)
@@ -707,7 +789,7 @@ local function onPlayer(player)
 		task.wait(0.15)
 		applySpeed(player)
 		teleport(player, sessions[player].attempt)
-		pushHud(player)
+		refreshPasses(player)
 	end
 
 	player.CharacterAdded:Connect(onCharacter)
@@ -788,6 +870,132 @@ Rebirth.OnServerEvent:Connect(function(player)
 	pushHud(player)
 end)
 
+refreshPasses = function(player)
+	local s = sessions[player]
+	if not s then
+		return
+	end
+	s.passSpeed = 1
+	s.passWins = 1
+	for _, pass in ipairs(Config.Donate.passes) do
+		local owns = s.passes[pass.id] == true
+		if not owns and pass.passId > 0 then
+			local ok, result = pcall(function()
+				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.passId)
+			end)
+			owns = ok and result == true
+		end
+		s.passes[pass.id] = owns
+		if owns then
+			if pass.speedMult then
+				s.passSpeed *= pass.speedMult
+			end
+			if pass.winsMult then
+				s.passWins *= pass.winsMult
+			end
+		end
+	end
+	pushHud(player)
+end
+
+local function grantProduct(player, product)
+	local s = sessions[player]
+	if not s or not product then
+		return false
+	end
+	if product.kind == "speed" then
+		s.speed += product.amount or 0
+	elseif product.kind == "wins" then
+		s.wins += product.amount or 0
+	elseif product.kind == "donate" then
+		s.donated += product.robux or 0
+	end
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Speed.Value = s.speed
+		stats.Wins.Value = s.wins
+		stats.Level.Value = Config.levelFromSpeed(s.speed)
+		stats.Donated.Value = s.donated
+	end
+	applySpeed(player)
+	Popup:FireClient(player, product.kind == "donate" and "Спасибо за донат!" or product.name)
+	pushHud(player)
+	return true
+end
+
+PromptBuy.OnServerEvent:Connect(function(player, kind, id)
+	local s = sessions[player]
+	if not s or type(kind) ~= "string" or type(id) ~= "string" then
+		return
+	end
+	if kind == "product" then
+		local product = Config.findProduct(id)
+		if not product then
+			return
+		end
+		if product.productId > 0 then
+			MarketplaceService:PromptProductPurchase(player, product.productId)
+		elseif RunService:IsStudio() then
+			grantProduct(player, product)
+		else
+			Popup:FireClient(player, "Укажи ProductId в Config")
+		end
+	elseif kind == "pass" then
+		local pass = Config.findPass(id)
+		if not pass then
+			return
+		end
+		if pass.passId > 0 then
+			MarketplaceService:PromptGamePassPurchase(player, pass.passId)
+		elseif RunService:IsStudio() then
+			s.passes[pass.id] = true
+			refreshPasses(player)
+			Popup:FireClient(player, pass.name)
+		else
+			Popup:FireClient(player, "Укажи PassId в Config")
+		end
+	end
+end)
+
+MarketplaceService.ProcessReceipt = function(receipt)
+	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	local product = Config.findProduct(receipt.ProductId)
+	if not player or not sessions[player] or not product then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	local purchaseId = tostring(receipt.PurchaseId)
+	if grantedReceipts[purchaseId] then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+
+	local loaded, already = pcall(function()
+		return receiptStore:GetAsync(purchaseId)
+	end)
+	if loaded and already then
+		grantedReceipts[purchaseId] = true
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	if not loaded and not RunService:IsStudio() then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	if not grantProduct(player, product) then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	grantedReceipts[purchaseId] = true
+	pcall(function()
+		receiptStore:SetAsync(purchaseId, true)
+	end)
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, bought)
+	if bought then
+		refreshPasses(player)
+	end
+end)
+
 TeleportStage.OnServerEvent:Connect(function(player)
 	local s = sessions[player]
 	if not s then
@@ -848,10 +1056,25 @@ RunService.Heartbeat:Connect(function(dt)
 					s.attempt = stage
 				end
 			elseif part and (part:GetAttribute("Treadmill") or (part.Parent and part.Parent:GetAttribute("Treadmill"))) then
-				s.treadAcc += dt
-				if s.treadAcc >= Config.TreadmillInterval then
-					s.treadAcc = 0
-					addSpeed(player, 1)
+				local tread = part:GetAttribute("Treadmill") and part or part.Parent
+				local need = tread:GetAttribute("Pass")
+				if need and not s.passes[need] then
+					if os.clock() - (s.shopTouch or 0) > 2 then
+						s.shopTouch = os.clock()
+						Popup:FireClient(player, "Нужен геймпасс")
+						OpenShop:FireClient(player)
+					end
+				else
+					s.treadAcc += dt
+					if s.treadAcc >= Config.TreadmillInterval then
+						s.treadAcc = 0
+						addSpeed(player, tread:GetAttribute("Mult") or 1)
+					end
+				end
+			elseif part and part:GetAttribute("DonateStand") then
+				if os.clock() - (s.shopTouch or 0) > 1.5 then
+					s.shopTouch = os.clock()
+					OpenShop:FireClient(player)
 				end
 			elseif part and part:GetAttribute("WinPad") then
 				local stage = part:GetAttribute("Stage")
@@ -859,7 +1082,7 @@ RunService.Heartbeat:Connect(function(dt)
 					s.cleared[stage] = true
 					s.stage = stage
 					s.attempt = 0
-					local reward = part:GetAttribute("Wins") or 1
+					local reward = math.floor((part:GetAttribute("Wins") or 1) * (s.passWins or 1))
 					s.wins += reward
 					local stats = player:FindFirstChild("leaderstats")
 					if stats then
@@ -912,6 +1135,9 @@ local Popup = remotes:WaitForChild("Popup")
 local BuyItem = remotes:WaitForChild("BuyItem")
 local Rebirth = remotes:WaitForChild("Rebirth")
 local TeleportStage = remotes:WaitForChild("TeleportStage")
+local PromptBuy = remotes:WaitForChild("PromptBuy")
+local OpenShop = remotes:WaitForChild("OpenShop")
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "SpeedEscapeHud"
@@ -1016,6 +1242,152 @@ tpBtn.MouseButton1Click:Connect(function()
 	TeleportStage:FireServer()
 end)
 
+local shopBtn = Instance.new("TextButton")
+shopBtn.Size = UDim2.fromOffset(132, 46)
+shopBtn.Position = UDim2.new(1, -148, 0, 16)
+shopBtn.BackgroundColor3 = Color3.fromRGB(255, 196, 72)
+shopBtn.Font = Enum.Font.GothamBlack
+shopBtn.TextScaled = true
+shopBtn.TextColor3 = Color3.fromRGB(42, 22, 16)
+shopBtn.Text = "SHOP"
+shopBtn.Parent = gui
+corner(shopBtn, 12)
+stroke(shopBtn, Color3.fromRGB(255, 236, 200))
+
+local shop = Instance.new("Frame")
+shop.Name = "Shop"
+shop.Visible = false
+shop.AnchorPoint = Vector2.new(0.5, 0.5)
+shop.Position = UDim2.fromScale(0.5, 0.52)
+shop.Size = UDim2.fromOffset(460, 420)
+shop.BackgroundColor3 = Color3.fromRGB(48, 26, 18)
+shop.Parent = gui
+corner(shop, 16)
+stroke(shop, Color3.fromRGB(255, 196, 72))
+
+local shopTitle = Instance.new("TextLabel")
+shopTitle.BackgroundTransparency = 1
+shopTitle.Size = UDim2.new(1, -60, 0, 40)
+shopTitle.Position = UDim2.fromOffset(16, 8)
+shopTitle.Font = Enum.Font.GothamBlack
+shopTitle.TextScaled = true
+shopTitle.TextXAlignment = Enum.TextXAlignment.Left
+shopTitle.TextColor3 = Color3.fromRGB(255, 220, 90)
+shopTitle.Text = "DONATE  &  SHOP"
+shopTitle.Parent = shop
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.fromOffset(36, 36)
+closeBtn.Position = UDim2.new(1, -44, 0, 10)
+closeBtn.BackgroundColor3 = Color3.fromRGB(255, 120, 140)
+closeBtn.Font = Enum.Font.GothamBlack
+closeBtn.TextScaled = true
+closeBtn.Text = "X"
+closeBtn.Parent = shop
+corner(closeBtn, 10)
+
+local list = Instance.new("ScrollingFrame")
+list.BackgroundTransparency = 1
+list.Position = UDim2.fromOffset(14, 56)
+list.Size = UDim2.new(1, -28, 1, -70)
+list.CanvasSize = UDim2.fromOffset(0, 0)
+list.ScrollBarThickness = 6
+list.Parent = shop
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 8)
+layout.Parent = list
+
+local function shopRow(title, price, color, onBuy)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, -8, 0, 46)
+	row.BackgroundColor3 = Color3.fromRGB(72, 40, 26)
+	row.Parent = list
+	corner(row, 10)
+
+	local name = Instance.new("TextLabel")
+	name.BackgroundTransparency = 1
+	name.Position = UDim2.fromOffset(12, 0)
+	name.Size = UDim2.new(1, -130, 1, 0)
+	name.Font = Enum.Font.GothamBold
+	name.TextScaled = true
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	name.TextColor3 = Color3.fromRGB(255, 244, 230)
+	name.Text = title
+	name.Parent = row
+
+	local buy = Instance.new("TextButton")
+	buy.Size = UDim2.fromOffset(108, 34)
+	buy.Position = UDim2.new(1, -116, 0.5, -17)
+	buy.BackgroundColor3 = color
+	buy.Font = Enum.Font.GothamBlack
+	buy.TextScaled = true
+	buy.TextColor3 = Color3.fromRGB(42, 22, 16)
+	buy.Text = price
+	buy.Parent = row
+	corner(buy, 8)
+	buy.MouseButton1Click:Connect(onBuy)
+	return row
+end
+
+local rows = 0
+local function addHeader(text)
+	local header = Instance.new("TextLabel")
+	header.BackgroundTransparency = 1
+	header.Size = UDim2.new(1, -8, 0, 24)
+	header.Font = Enum.Font.GothamBlack
+	header.TextScaled = true
+	header.TextXAlignment = Enum.TextXAlignment.Left
+	header.TextColor3 = Color3.fromRGB(255, 196, 120)
+	header.Text = text
+	header.Parent = list
+	rows += 1
+end
+
+addHeader("ДОНАТ")
+for _, item in ipairs(Config.Donate.products) do
+	if item.kind == "donate" then
+		shopRow(item.name, "R$ " .. item.robux, Color3.fromRGB(120, 220, 140), function()
+			PromptBuy:FireServer("product", item.id)
+		end)
+		rows += 1
+	end
+end
+
+addHeader("БУСТЫ")
+for _, item in ipairs(Config.Donate.products) do
+	if item.kind ~= "donate" then
+		shopRow(item.name, "R$ " .. item.robux, Color3.fromRGB(255, 214, 80), function()
+			PromptBuy:FireServer("product", item.id)
+		end)
+		rows += 1
+	end
+end
+
+addHeader("ГЕЙМПАССЫ")
+for _, item in ipairs(Config.Donate.passes) do
+	shopRow(item.name, "R$ " .. item.robux, Color3.fromRGB(140, 190, 255), function()
+		PromptBuy:FireServer("pass", item.id)
+	end)
+	rows += 1
+end
+
+list.CanvasSize = UDim2.fromOffset(0, rows * 54)
+
+local function setShop(open)
+	shop.Visible = open
+end
+
+shopBtn.MouseButton1Click:Connect(function()
+	setShop(not shop.Visible)
+end)
+closeBtn.MouseButton1Click:Connect(function()
+	setShop(false)
+end)
+OpenShop.OnClientEvent:Connect(function()
+	setShop(true)
+end)
+
 local trail
 local function setTrail(color)
 	local character = player.Character
@@ -1049,6 +1421,9 @@ HudChanged.OnClientEvent:Connect(function(state)
 	local into = state.speed % 40
 	levelFill.Size = UDim2.fromScale(math.clamp(into / 40, 0.04, 1), 1)
 	rebirthBtn.Text = state.canRebirth and "Rebirth!" or "Rebirth Lv15"
+	if state.passes and state.passes.speed2 then
+		shopBtn.Text = "SHOP  x2"
+	end
 	if state.trailColor then
 		setTrail(Color3.new(state.trailColor[1], state.trailColor[2], state.trailColor[3]))
 	end

@@ -177,6 +177,7 @@ local function treadmill(parent, position, title)
 		CFrame = CFrame.new(position),
 	})
 	pad:SetAttribute("Treadmill", true)
+	pad:SetAttribute("Mult", 1)
 	makePart({
 		Name = "Belt",
 		Parent = pad,
@@ -316,6 +317,34 @@ local function build()
 
 	treadmill(world, Vector3.new(-24, 0.4, 2), "Chocolate Treadmill  x1")
 	treadmill(world, Vector3.new(24, 0.4, 2), "Candy Treadmill  x1")
+
+	local diamond = treadmill(world, Vector3.new(-24, 0.4, 16), "Diamond Treadmill  x9")
+	diamond.Color = Color3.fromRGB(120, 210, 255)
+	diamond:SetAttribute("Mult", 9)
+	diamond:SetAttribute("Pass", "diamond")
+
+	local admin = treadmill(world, Vector3.new(24, 0.4, 16), "Admin Treadmill  x100")
+	admin.Color = Color3.fromRGB(255, 214, 72)
+	admin:SetAttribute("Mult", 100)
+	admin:SetAttribute("Pass", "admin")
+
+	local donate = makePart({
+		Name = "DonateStand",
+		Parent = world,
+		Color = Color3.fromRGB(255, 196, 72),
+		Material = Enum.Material.Neon,
+		Size = Vector3.new(8, 1.2, 8),
+		CFrame = CFrame.new(0, 0.7, -16),
+	})
+	donate:SetAttribute("DonateStand", true)
+	addBillboard(donate, "DONATE  ·  SHOP", Color3.fromRGB(255, 240, 160))
+	makePart({
+		Name = "DonateSign",
+		Parent = decor,
+		Color = Color3.fromRGB(62, 32, 22),
+		Size = Vector3.new(10, 6, 0.5),
+		CFrame = CFrame.new(0, 5, -20),
+	})
 
 	local board = makePart({
 		Name = "WinsBoard",

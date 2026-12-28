@@ -11,6 +11,9 @@ local Popup = remotes:WaitForChild("Popup")
 local BuyItem = remotes:WaitForChild("BuyItem")
 local Rebirth = remotes:WaitForChild("Rebirth")
 local TeleportStage = remotes:WaitForChild("TeleportStage")
+local PromptBuy = remotes:WaitForChild("PromptBuy")
+local OpenShop = remotes:WaitForChild("OpenShop")
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "SpeedEscapeHud"
@@ -115,6 +118,152 @@ tpBtn.MouseButton1Click:Connect(function()
 	TeleportStage:FireServer()
 end)
 
+local shopBtn = Instance.new("TextButton")
+shopBtn.Size = UDim2.fromOffset(132, 46)
+shopBtn.Position = UDim2.new(1, -148, 0, 16)
+shopBtn.BackgroundColor3 = Color3.fromRGB(255, 196, 72)
+shopBtn.Font = Enum.Font.GothamBlack
+shopBtn.TextScaled = true
+shopBtn.TextColor3 = Color3.fromRGB(42, 22, 16)
+shopBtn.Text = "SHOP"
+shopBtn.Parent = gui
+corner(shopBtn, 12)
+stroke(shopBtn, Color3.fromRGB(255, 236, 200))
+
+local shop = Instance.new("Frame")
+shop.Name = "Shop"
+shop.Visible = false
+shop.AnchorPoint = Vector2.new(0.5, 0.5)
+shop.Position = UDim2.fromScale(0.5, 0.52)
+shop.Size = UDim2.fromOffset(460, 420)
+shop.BackgroundColor3 = Color3.fromRGB(48, 26, 18)
+shop.Parent = gui
+corner(shop, 16)
+stroke(shop, Color3.fromRGB(255, 196, 72))
+
+local shopTitle = Instance.new("TextLabel")
+shopTitle.BackgroundTransparency = 1
+shopTitle.Size = UDim2.new(1, -60, 0, 40)
+shopTitle.Position = UDim2.fromOffset(16, 8)
+shopTitle.Font = Enum.Font.GothamBlack
+shopTitle.TextScaled = true
+shopTitle.TextXAlignment = Enum.TextXAlignment.Left
+shopTitle.TextColor3 = Color3.fromRGB(255, 220, 90)
+shopTitle.Text = "DONATE  &  SHOP"
+shopTitle.Parent = shop
+
+local closeBtn = Instance.new("TextButton")
+closeBtn.Size = UDim2.fromOffset(36, 36)
+closeBtn.Position = UDim2.new(1, -44, 0, 10)
+closeBtn.BackgroundColor3 = Color3.fromRGB(255, 120, 140)
+closeBtn.Font = Enum.Font.GothamBlack
+closeBtn.TextScaled = true
+closeBtn.Text = "X"
+closeBtn.Parent = shop
+corner(closeBtn, 10)
+
+local list = Instance.new("ScrollingFrame")
+list.BackgroundTransparency = 1
+list.Position = UDim2.fromOffset(14, 56)
+list.Size = UDim2.new(1, -28, 1, -70)
+list.CanvasSize = UDim2.fromOffset(0, 0)
+list.ScrollBarThickness = 6
+list.Parent = shop
+
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0, 8)
+layout.Parent = list
+
+local function shopRow(title, price, color, onBuy)
+	local row = Instance.new("Frame")
+	row.Size = UDim2.new(1, -8, 0, 46)
+	row.BackgroundColor3 = Color3.fromRGB(72, 40, 26)
+	row.Parent = list
+	corner(row, 10)
+
+	local name = Instance.new("TextLabel")
+	name.BackgroundTransparency = 1
+	name.Position = UDim2.fromOffset(12, 0)
+	name.Size = UDim2.new(1, -130, 1, 0)
+	name.Font = Enum.Font.GothamBold
+	name.TextScaled = true
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	name.TextColor3 = Color3.fromRGB(255, 244, 230)
+	name.Text = title
+	name.Parent = row
+
+	local buy = Instance.new("TextButton")
+	buy.Size = UDim2.fromOffset(108, 34)
+	buy.Position = UDim2.new(1, -116, 0.5, -17)
+	buy.BackgroundColor3 = color
+	buy.Font = Enum.Font.GothamBlack
+	buy.TextScaled = true
+	buy.TextColor3 = Color3.fromRGB(42, 22, 16)
+	buy.Text = price
+	buy.Parent = row
+	corner(buy, 8)
+	buy.MouseButton1Click:Connect(onBuy)
+	return row
+end
+
+local rows = 0
+local function addHeader(text)
+	local header = Instance.new("TextLabel")
+	header.BackgroundTransparency = 1
+	header.Size = UDim2.new(1, -8, 0, 24)
+	header.Font = Enum.Font.GothamBlack
+	header.TextScaled = true
+	header.TextXAlignment = Enum.TextXAlignment.Left
+	header.TextColor3 = Color3.fromRGB(255, 196, 120)
+	header.Text = text
+	header.Parent = list
+	rows += 1
+end
+
+addHeader("ДОНАТ")
+for _, item in ipairs(Config.Donate.products) do
+	if item.kind == "donate" then
+		shopRow(item.name, "R$ " .. item.robux, Color3.fromRGB(120, 220, 140), function()
+			PromptBuy:FireServer("product", item.id)
+		end)
+		rows += 1
+	end
+end
+
+addHeader("БУСТЫ")
+for _, item in ipairs(Config.Donate.products) do
+	if item.kind ~= "donate" then
+		shopRow(item.name, "R$ " .. item.robux, Color3.fromRGB(255, 214, 80), function()
+			PromptBuy:FireServer("product", item.id)
+		end)
+		rows += 1
+	end
+end
+
+addHeader("ГЕЙМПАССЫ")
+for _, item in ipairs(Config.Donate.passes) do
+	shopRow(item.name, "R$ " .. item.robux, Color3.fromRGB(140, 190, 255), function()
+		PromptBuy:FireServer("pass", item.id)
+	end)
+	rows += 1
+end
+
+list.CanvasSize = UDim2.fromOffset(0, rows * 54)
+
+local function setShop(open)
+	shop.Visible = open
+end
+
+shopBtn.MouseButton1Click:Connect(function()
+	setShop(not shop.Visible)
+end)
+closeBtn.MouseButton1Click:Connect(function()
+	setShop(false)
+end)
+OpenShop.OnClientEvent:Connect(function()
+	setShop(true)
+end)
+
 local trail
 local function setTrail(color)
 	local character = player.Character
@@ -148,6 +297,9 @@ HudChanged.OnClientEvent:Connect(function(state)
 	local into = state.speed % 40
 	levelFill.Size = UDim2.fromScale(math.clamp(into / 40, 0.04, 1), 1)
 	rebirthBtn.Text = state.canRebirth and "Rebirth!" or "Rebirth Lv15"
+	if state.passes and state.passes.speed2 then
+		shopBtn.Text = "SHOP  x2"
+	end
 	if state.trailColor then
 		setTrail(Color3.new(state.trailColor[1], state.trailColor[2], state.trailColor[3]))
 	end

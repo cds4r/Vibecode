@@ -5,6 +5,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
+local MarketplaceService = game:GetService("MarketplaceService")
+local DataStoreService = game:GetService("DataStoreService")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
@@ -24,6 +26,8 @@ local Popup = remote("Popup")
 local BuyItem = remote("BuyItem")
 local Rebirth = remote("Rebirth")
 local TeleportStage = remote("TeleportStage")
+local PromptBuy = remote("PromptBuy")
+local OpenShop = remote("OpenShop")
 
 local world = Workspace:WaitForChild("KeyboardWorld")
 local keysFolder = world:WaitForChild("Keys")
@@ -31,6 +35,9 @@ local checks = world:WaitForChild("Checkpoints")
 
 local sessions = {}
 local pressed = {}
+local refreshPasses
+local receiptStore = DataStoreService:GetDataStore("SpeedEscapeReceipts")
+local grantedReceipts = {}
 
 local function checkpointFor(stage)
 	return checks:FindFirstChild("Checkpoint" .. tostring(stage)) or checks:FindFirstChild("Checkpoint0")
@@ -58,6 +65,8 @@ local function pushHud(player)
 		rebirths = s.rebirths,
 		trailColor = trailPayload(s.trailColor),
 		canRebirth = Config.levelFromSpeed(s.speed) >= Config.RebirthLevel,
+		passes = s.passes,
+		donated = s.donated,
 	})
 end
 
@@ -75,7 +84,7 @@ local function addSpeed(player, amount)
 	if not s then
 		return
 	end
-	local gained = math.max(1, math.floor(amount * s.mult * s.step))
+	local gained = math.max(1, math.floor(amount * s.mult * s.step * (s.passSpeed or 1)))
 	s.speed += gained
 	local stats = player:FindFirstChild("leaderstats")
 	if stats then
@@ -129,7 +138,7 @@ local function ensureStats(player)
 	stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	stats.Parent = player
-	for _, name in ipairs({ "Speed", "Wins", "Level" }) do
+	for _, name in ipairs({ "Speed", "Wins", "Level", "Donated" }) do
 		local value = Instance.new("IntValue")
 		value.Name = name
 		value.Parent = stats
@@ -153,6 +162,11 @@ local function onPlayer(player)
 		owned = {},
 		lastKey = nil,
 		treadAcc = 0,
+		passes = {},
+		passSpeed = 1,
+		passWins = 1,
+		donated = 0,
+		shopTouch = 0,
 	}
 
 	local function onCharacter(character)
@@ -161,7 +175,7 @@ local function onPlayer(player)
 		task.wait(0.15)
 		applySpeed(player)
 		teleport(player, sessions[player].attempt)
-		pushHud(player)
+		refreshPasses(player)
 	end
 
 	player.CharacterAdded:Connect(onCharacter)
@@ -242,6 +256,132 @@ Rebirth.OnServerEvent:Connect(function(player)
 	pushHud(player)
 end)
 
+refreshPasses = function(player)
+	local s = sessions[player]
+	if not s then
+		return
+	end
+	s.passSpeed = 1
+	s.passWins = 1
+	for _, pass in ipairs(Config.Donate.passes) do
+		local owns = s.passes[pass.id] == true
+		if not owns and pass.passId > 0 then
+			local ok, result = pcall(function()
+				return MarketplaceService:UserOwnsGamePassAsync(player.UserId, pass.passId)
+			end)
+			owns = ok and result == true
+		end
+		s.passes[pass.id] = owns
+		if owns then
+			if pass.speedMult then
+				s.passSpeed *= pass.speedMult
+			end
+			if pass.winsMult then
+				s.passWins *= pass.winsMult
+			end
+		end
+	end
+	pushHud(player)
+end
+
+local function grantProduct(player, product)
+	local s = sessions[player]
+	if not s or not product then
+		return false
+	end
+	if product.kind == "speed" then
+		s.speed += product.amount or 0
+	elseif product.kind == "wins" then
+		s.wins += product.amount or 0
+	elseif product.kind == "donate" then
+		s.donated += product.robux or 0
+	end
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Speed.Value = s.speed
+		stats.Wins.Value = s.wins
+		stats.Level.Value = Config.levelFromSpeed(s.speed)
+		stats.Donated.Value = s.donated
+	end
+	applySpeed(player)
+	Popup:FireClient(player, product.kind == "donate" and "Спасибо за донат!" or product.name)
+	pushHud(player)
+	return true
+end
+
+PromptBuy.OnServerEvent:Connect(function(player, kind, id)
+	local s = sessions[player]
+	if not s or type(kind) ~= "string" or type(id) ~= "string" then
+		return
+	end
+	if kind == "product" then
+		local product = Config.findProduct(id)
+		if not product then
+			return
+		end
+		if product.productId > 0 then
+			MarketplaceService:PromptProductPurchase(player, product.productId)
+		elseif RunService:IsStudio() then
+			grantProduct(player, product)
+		else
+			Popup:FireClient(player, "Укажи ProductId в Config")
+		end
+	elseif kind == "pass" then
+		local pass = Config.findPass(id)
+		if not pass then
+			return
+		end
+		if pass.passId > 0 then
+			MarketplaceService:PromptGamePassPurchase(player, pass.passId)
+		elseif RunService:IsStudio() then
+			s.passes[pass.id] = true
+			refreshPasses(player)
+			Popup:FireClient(player, pass.name)
+		else
+			Popup:FireClient(player, "Укажи PassId в Config")
+		end
+	end
+end)
+
+MarketplaceService.ProcessReceipt = function(receipt)
+	local player = Players:GetPlayerByUserId(receipt.PlayerId)
+	local product = Config.findProduct(receipt.ProductId)
+	if not player or not sessions[player] or not product then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	local purchaseId = tostring(receipt.PurchaseId)
+	if grantedReceipts[purchaseId] then
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+
+	local loaded, already = pcall(function()
+		return receiptStore:GetAsync(purchaseId)
+	end)
+	if loaded and already then
+		grantedReceipts[purchaseId] = true
+		return Enum.ProductPurchaseDecision.PurchaseGranted
+	end
+	if not loaded and not RunService:IsStudio() then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+
+	if not grantProduct(player, product) then
+		return Enum.ProductPurchaseDecision.NotProcessedYet
+	end
+	grantedReceipts[purchaseId] = true
+	pcall(function()
+		receiptStore:SetAsync(purchaseId, true)
+	end)
+	return Enum.ProductPurchaseDecision.PurchaseGranted
+end
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, bought)
+	if bought then
+		refreshPasses(player)
+	end
+end)
+
 TeleportStage.OnServerEvent:Connect(function(player)
 	local s = sessions[player]
 	if not s then
@@ -302,10 +442,25 @@ RunService.Heartbeat:Connect(function(dt)
 					s.attempt = stage
 				end
 			elseif part and (part:GetAttribute("Treadmill") or (part.Parent and part.Parent:GetAttribute("Treadmill"))) then
-				s.treadAcc += dt
-				if s.treadAcc >= Config.TreadmillInterval then
-					s.treadAcc = 0
-					addSpeed(player, 1)
+				local tread = part:GetAttribute("Treadmill") and part or part.Parent
+				local need = tread:GetAttribute("Pass")
+				if need and not s.passes[need] then
+					if os.clock() - (s.shopTouch or 0) > 2 then
+						s.shopTouch = os.clock()
+						Popup:FireClient(player, "Нужен геймпасс")
+						OpenShop:FireClient(player)
+					end
+				else
+					s.treadAcc += dt
+					if s.treadAcc >= Config.TreadmillInterval then
+						s.treadAcc = 0
+						addSpeed(player, tread:GetAttribute("Mult") or 1)
+					end
+				end
+			elseif part and part:GetAttribute("DonateStand") then
+				if os.clock() - (s.shopTouch or 0) > 1.5 then
+					s.shopTouch = os.clock()
+					OpenShop:FireClient(player)
 				end
 			elseif part and part:GetAttribute("WinPad") then
 				local stage = part:GetAttribute("Stage")
@@ -313,7 +468,7 @@ RunService.Heartbeat:Connect(function(dt)
 					s.cleared[stage] = true
 					s.stage = stage
 					s.attempt = 0
-					local reward = part:GetAttribute("Wins") or 1
+					local reward = math.floor((part:GetAttribute("Wins") or 1) * (s.passWins or 1))
 					s.wins += reward
 					local stats = player:FindFirstChild("leaderstats")
 					if stats then

@@ -160,10 +160,10 @@ function lollipop(x, z, color) {
   scene.add(candy);
 }
 
-function addTreadmill(x, z, title) {
+function addTreadmill(x, z, title, color = 0x4e2a18, mult = 1, pass = null) {
   const pad = new THREE.Mesh(
     new THREE.BoxGeometry(7, 1.1, 12),
-    new THREE.MeshStandardMaterial({ color: 0x4e2a18, roughness: 0.55 })
+    new THREE.MeshStandardMaterial({ color, roughness: 0.55 })
   );
   pad.position.set(x, 0.4, z);
   pad.receiveShadow = true;
@@ -175,7 +175,7 @@ function addTreadmill(x, z, title) {
   belt.position.set(x, 1.02, z);
   scene.add(belt);
   makeSign(title, x, 5.4, z);
-  treadmills.push({ x, z });
+  treadmills.push({ x, z, mult, pass });
 }
 
 function buildWorld() {
@@ -232,6 +232,16 @@ function buildWorld() {
   lollipop(26, 8, 0x78d2ff);
   addTreadmill(-24, 2, "Chocolate Treadmill");
   addTreadmill(24, 2, "Candy Treadmill");
+  addTreadmill(-24, 16, "Diamond x9", 0x78d2ff, 9, "diamond");
+  addTreadmill(24, 16, "Admin x100", 0xffd648, 100, "admin");
+
+  const donate = new THREE.Mesh(
+    new THREE.BoxGeometry(8, 1.2, 8),
+    new THREE.MeshStandardMaterial({ color: 0xffc448, emissive: 0xaa7700, emissiveIntensity: 0.35 })
+  );
+  donate.position.set(0, 0.7, -16);
+  scene.add(donate);
+  makeSign("DONATE  ·  SHOP", 0, 5.2, -16);
 
   let cursorZ = (lobbyRows * UNIT) / 2 + 12;
   STAGES.forEach((stage, index) => {
@@ -327,6 +337,12 @@ const state = {
   vel: new THREE.Vector3(),
   onGround: false,
   shot: null,
+  passSpeed: 1,
+  passWins: 1,
+  passes: {},
+  donated: 0,
+  shopLatch: false,
+  treadWarn: 0,
 };
 
 const keysDown = new Set();
@@ -356,8 +372,8 @@ function popup(text) {
   popup.timer = setTimeout(() => el.classList.remove("show"), 450);
 }
 
-function addSpeed() {
-  const gained = Math.max(1, Math.floor(state.mult * state.step));
+function addSpeed(amount = 1) {
+  const gained = Math.max(1, Math.floor(amount * state.mult * state.step * state.passSpeed));
   state.speed += gained;
   popup(`+${gained}`);
   hud();
@@ -381,11 +397,12 @@ function keyAt(x, z) {
 }
 
 function treadmillAt(x, z) {
-  return treadmills.some((t) => Math.abs(x - t.x) < 3.5 && Math.abs(z - t.z) < 6);
+  return treadmills.find((t) => Math.abs(x - t.x) < 3.5 && Math.abs(z - t.z) < 6) || null;
 }
 
 function groundAt(x, z) {
   if (treadmillAt(x, z)) return 1.15;
+  if (Math.abs(x) < 4 && Math.abs(z + 16) < 4) return 1.3;
   for (const pad of pads) {
     if (Math.hypot(x - pad.x, z - pad.z) < 7) return 1.5;
   }
@@ -464,6 +481,40 @@ if (!shotView && matchMedia("(pointer: coarse)").matches && innerWidth < 980) {
 }
 
 document.getElementById("start").addEventListener("click", start);
+document.getElementById("shopbtn").addEventListener("click", () => {
+  document.getElementById("shop").classList.toggle("hidden");
+});
+document.getElementById("shopclose").addEventListener("click", () => {
+  document.getElementById("shop").classList.add("hidden");
+});
+document.querySelectorAll(".buy").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const kind = btn.dataset.kind;
+    if (kind === "donate") {
+      state.donated += Number(btn.dataset.robux);
+      popup("Спасибо за донат!");
+    } else if (kind === "speed") {
+      state.speed += Number(btn.dataset.amount);
+      popup(`+${btn.dataset.amount}`);
+    } else if (kind === "wins") {
+      state.wins += Number(btn.dataset.amount);
+      popup(`+${btn.dataset.amount} Wins`);
+    } else if (kind === "pass") {
+      const pass = btn.dataset.pass;
+      state.passes[pass] = true;
+      state.passSpeed = 1;
+      state.passWins = 1;
+      if (state.passes.speed2) state.passSpeed *= 2;
+      if (state.passes.vip) {
+        state.passSpeed *= 1.5;
+        state.passWins *= 1.5;
+      }
+      if (state.passes.wins2) state.passWins *= 2;
+      popup(btn.childNodes[0].textContent.trim());
+    }
+    hud();
+  });
+});
 document.getElementById("trail").addEventListener("click", () => {
   if (state.wins >= 5 && state.mult < 1.5) {
     state.wins -= 5;
@@ -555,12 +606,29 @@ function tick() {
 
     if (avatar.position.y < -6) resetAvatar(state.attempt);
 
-    if (state.onGround && treadmillAt(avatar.position.x, avatar.position.z)) {
-      state.treadAcc += dt;
-      if (state.treadAcc >= 0.22) {
-        state.treadAcc = 0;
-        addSpeed();
+    const tread = state.onGround ? treadmillAt(avatar.position.x, avatar.position.z) : null;
+    if (tread) {
+      if (tread.pass && !state.passes[tread.pass]) {
+        if (performance.now() - state.treadWarn > 1600) {
+          state.treadWarn = performance.now();
+          popup("Нужен геймпасс");
+          document.getElementById("shop").classList.remove("hidden");
+        }
+      } else {
+        state.treadAcc += dt;
+        if (state.treadAcc >= 0.22) {
+          state.treadAcc = 0;
+          addSpeed(tread.mult);
+        }
       }
+    }
+
+    const onDonate = state.onGround && Math.abs(avatar.position.x) < 4 && Math.abs(avatar.position.z + 16) < 4;
+    if (onDonate && !state.shopLatch) {
+      state.shopLatch = true;
+      document.getElementById("shop").classList.remove("hidden");
+    } else if (!onDonate) {
+      state.shopLatch = false;
     }
 
     const standing = state.onGround ? keyAt(avatar.position.x, avatar.position.z) : null;
@@ -582,8 +650,9 @@ function tick() {
       if (!pad.claimed && pad.stage === state.stage + 1 && Math.hypot(avatar.position.x - pad.x, avatar.position.z - pad.z) < 3.6) {
         pad.claimed = true;
         state.stage = pad.stage;
-        state.wins += pad.wins;
-        popup(`+${pad.wins} Wins`);
+        const reward = Math.floor(pad.wins * state.passWins);
+        state.wins += reward;
+        popup(`+${reward} Wins`);
         hud();
         state.attempt = 0;
         resetAvatar(0);
@@ -598,8 +667,8 @@ function tick() {
     camera.position.set(10, 11, 40);
     camera.lookAt(0, 1.5, 56);
   } else if (state.shot === "hub") {
-    camera.position.set(8, 12, -20);
-    camera.lookAt(0, 1.5, 8);
+    camera.position.set(8, 9, -22);
+    camera.lookAt(0, 1.4, -4);
   } else {
     const dist = 15;
     camera.position.lerp(new THREE.Vector3(
@@ -619,6 +688,15 @@ addEventListener("resize", () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
+
+if (shotView === "shop") {
+  state.playing = true;
+  document.getElementById("overlay").classList.add("hidden");
+  document.getElementById("shop").classList.remove("hidden");
+  state.speed = 120;
+  state.wins = 8;
+  hud();
+}
 
 if (shotView === "overview" || shotView === "stage" || shotView === "hub") {
   state.shot = shotView;

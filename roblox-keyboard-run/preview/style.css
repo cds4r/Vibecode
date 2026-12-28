@@ -185,3 +185,77 @@ button {
   background: #ff8cba;
   color: #2a160e;
 }
+
+.shopbtn {
+  position: fixed;
+  top: 14px;
+  right: 14px;
+  width: 120px;
+  padding: 10px;
+  background: #ffc448;
+  color: #2a160e;
+  border: 2px solid #ffe7a8;
+}
+
+.shop {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100% - 24px));
+  max-height: min(760px, calc(100% - 28px));
+  overflow: auto;
+  background: #301a12;
+  border: 2px solid #ffc448;
+  border-radius: 16px;
+  padding: 14px;
+  z-index: 5;
+}
+
+.shop.hidden { display: none; }
+
+.shophead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+  color: #ffdc50;
+}
+
+.shophead button {
+  width: 36px;
+  height: 36px;
+  background: #ff7890;
+  color: #2a160e;
+}
+
+.shopnote {
+  color: #ffd8c4;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.shopsection {
+  margin: 10px 0 6px;
+  color: #ffc478;
+  font-weight: 800;
+}
+
+.buy {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  padding: 10px 12px;
+  background: #4a281a;
+  color: #fff4e6;
+  border-radius: 10px;
+}
+
+.buy span {
+  background: #78dc8c;
+  color: #1c1608;
+  border-radius: 8px;
+  padding: 4px 8px;
+}

@@ -34,13 +34,23 @@ python -m http.server 8765 --bind 127.0.0.1
 - С Level 15 можно сделать Rebirth: скорость сбрасывается, множитель растёт.
 - После Wins персонаж возвращается в хаб.
 - Падение возвращает к началу текущего этапа.
+- Кнопка **SHOP** и золотая стойка в хабе открывают донат: Robux-донаты, бусты Speed/Wins и геймпассы x2 Speed, x2 Wins, Diamond/Admin Treadmill, VIP.
+
+## Донат
+
+В `src/ReplicatedStorage/Config.lua` у каждого товара `productId = 0` и у геймпасса `passId = 0`.
+
+1. Опубликуй плейс в Roblox.
+2. Создай Developer Products и Game Passes в Creator Dashboard.
+3. Вставь их ID в `Config.Donate`.
+4. Пока ID равен 0, в Studio покупка выдаётся тестом, а в опубликованной игре появится просьба указать ID.
 
 ## Исходники
 
 | Файл | Назначение |
 |------|------------|
-| `src/ReplicatedStorage/Config.lua` | Этапы, магазин, формулы скорости |
+| `src/ReplicatedStorage/Config.lua` | Этапы, магазин, донат, формулы скорости |
 | `src/ServerScriptService/BuildMap.server.lua` | Лобби, дорожка, этапы |
-| `src/ServerScriptService/Game.server.lua` | Speed, Wins, rebirth |
+| `src/ServerScriptService/Game.server.lua` | Speed, Wins, rebirth, донат и геймпассы |
 | `src/StarterPlayer/StarterPlayerScripts/Client.client.lua` | Интерфейс |
 | `SpeedKeyboardEscape.rbxlx` | Готовый плейс для Studio |
