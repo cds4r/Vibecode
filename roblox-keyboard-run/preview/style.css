@@ -100,6 +100,35 @@ html, body {
 #shopbtn { background: #dc323c; }
 #boost { background: #46c850; }
 #custom { background: #468cff; }
+#adminbtn { background: #282830; }
+
+.admin {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(420px, calc(100% - 24px));
+  background: #1c1c22;
+  border: 2px solid #ffd250;
+  border-radius: 14px;
+  padding: 14px;
+  z-index: 7;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.admin.hidden { display: none; }
+.admin input, .admin button[data-admin] {
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-weight: 800;
+}
+.admin input { background: #30303a; color: #fff; }
+.admin button[data-admin] { background: #3d6fd6; color: #fff; }
+.admin .shophead button { background: #dc323c; color: #fff; }
 
 button {
   border: 0;

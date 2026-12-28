@@ -30,6 +30,7 @@ local PromptBuy = remote("PromptBuy")
 local OpenShop = remote("OpenShop")
 local BuySpeed = remote("BuySpeed")
 local RedeemCode = remote("RedeemCode")
+local AdminAction = remote("AdminAction")
 
 local world = Workspace:WaitForChild("KeyboardWorld")
 local keysFolder = world:WaitForChild("Keys")
@@ -52,6 +53,21 @@ local function trailPayload(color)
 	return { color.R, color.G, color.B }
 end
 
+local function isAdmin(player)
+	if RunService:IsStudio() then
+		return true
+	end
+	if game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId then
+		return true
+	end
+	for _, userId in ipairs(Config.Admins) do
+		if player.UserId == userId then
+			return true
+		end
+	end
+	return false
+end
+
 local function pushHud(player)
 	local s = sessions[player]
 	if not s then
@@ -71,6 +87,7 @@ local function pushHud(player)
 		donated = s.donated,
 		codeUsed = s.codeUsed == true,
 		recommend = (Config.Stages[math.min(#Config.Stages, s.stage + 1)] or Config.Stages[1]).recommend,
+		isAdmin = isAdmin(player),
 	})
 end
 
@@ -565,6 +582,92 @@ RunService.Heartbeat:Connect(function(dt)
 			elseif not (key and tag(key, "SpeedKey")) then
 				s.lastKey = nil
 			end
+		end
+	end
+end)
+
+local function findTarget(name, fallback)
+	if type(name) ~= "string" or name == "" then
+		return fallback
+	end
+	local needle = string.lower(name)
+	for _, other in ipairs(Players:GetPlayers()) do
+		if string.lower(other.Name) == needle or string.lower(other.DisplayName) == needle then
+			return other
+		end
+	end
+	return nil
+end
+
+local function syncPlayer(target)
+	local s = sessions[target]
+	if not s then
+		return
+	end
+	local stats = target:FindFirstChild("leaderstats")
+	if stats then
+		stats.Speed.Value = s.speed
+		stats.Wins.Value = s.wins
+		stats.Level.Value = Config.levelFromSpeed(s.speed)
+	end
+	applySpeed(target)
+	pushHud(target)
+end
+
+AdminAction.OnServerEvent:Connect(function(player, action, targetName, amount)
+	if not isAdmin(player) or type(action) ~= "string" then
+		return
+	end
+	if action == "announce" then
+		if type(targetName) ~= "string" or targetName == "" then
+			return
+		end
+		local text = string.sub(targetName, 1, 80)
+		for _, other in ipairs(Players:GetPlayers()) do
+			Popup:FireClient(other, text)
+		end
+		return
+	end
+
+	local target = findTarget(targetName, player)
+	local s = target and sessions[target]
+	if not target or not s then
+		Popup:FireClient(player, "Игрок не найден")
+		return
+	end
+
+	local value = math.clamp(math.floor(tonumber(amount) or 0), 0, 1000000)
+	if action == "speed" then
+		s.speed += math.max(1, value)
+		syncPlayer(target)
+		Popup:FireClient(target, "+" .. math.max(1, value))
+	elseif action == "wins" then
+		s.wins += math.max(1, value)
+		syncPlayer(target)
+		Popup:FireClient(target, "+" .. math.max(1, value) .. " Wins")
+	elseif action == "stage" then
+		local stage = math.clamp(value, 0, #Config.Stages)
+		s.attempt = stage
+		teleport(target, stage)
+		Popup:FireClient(player, "Телепорт: " .. target.Name)
+	elseif action == "passes" then
+		for _, pass in ipairs(Config.Donate.passes) do
+			s.passes[pass.id] = true
+		end
+		refreshPasses(target)
+		Popup:FireClient(target, "Все геймпассы")
+	elseif action == "reset" then
+		s.speed = 0
+		s.wins = 0
+		s.stage = 0
+		s.attempt = 0
+		s.cleared = {}
+		syncPlayer(target)
+		teleport(target, 0)
+		Popup:FireClient(target, "Сброс")
+	elseif action == "kick" then
+		if target ~= player then
+			target:Kick("Кик от администратора")
 		end
 	end
 end)

@@ -18,6 +18,7 @@ local PromptBuy = remotes:WaitForChild("PromptBuy")
 local OpenShop = remotes:WaitForChild("OpenShop")
 local BuySpeed = remotes:WaitForChild("BuySpeed")
 local RedeemCode = remotes:WaitForChild("RedeemCode")
+local AdminAction = remotes:WaitForChild("AdminAction")
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
 local gui = Instance.new("ScreenGui")
@@ -165,6 +166,8 @@ end
 local shopBtn = wideButton("Магазин", Color3.fromRGB(220, 50, 60))
 local boostBtn = wideButton("2x Speed", Color3.fromRGB(70, 200, 80))
 local customBtn = wideButton("Своя\nскорость", Color3.fromRGB(70, 140, 255))
+local adminBtn = wideButton("Админ", Color3.fromRGB(40, 40, 48))
+adminBtn.Visible = false
 
 local levelWrap = Instance.new("Frame")
 levelWrap.AnchorPoint = Vector2.new(0.5, 1)
@@ -605,6 +608,7 @@ HudChanged.OnClientEvent:Connect(function(state)
 	if state.trailColor then
 		setTrail(Color3.new(state.trailColor[1], state.trailColor[2], state.trailColor[3]))
 	end
+	adminBtn.Visible = state.isAdmin == true
 end)
 
 Popup.OnClientEvent:Connect(function(text)
@@ -631,6 +635,111 @@ end)
 
 player.CharacterAdded:Connect(function()
 	trail = nil
+end)
+
+local adminPanel = Instance.new("Frame")
+adminPanel.Name = "AdminPanel"
+adminPanel.Visible = false
+adminPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+adminPanel.Position = UDim2.fromScale(0.5, 0.5)
+adminPanel.Size = UDim2.fromOffset(420, 430)
+adminPanel.BackgroundColor3 = Color3.fromRGB(28, 28, 34)
+adminPanel.Parent = gui
+corner(adminPanel, 14)
+stroke(adminPanel, Color3.fromRGB(255, 210, 80), 2)
+
+local adminTitle = Instance.new("TextLabel")
+adminTitle.BackgroundTransparency = 1
+adminTitle.Size = UDim2.new(1, -56, 0, 36)
+adminTitle.Position = UDim2.fromOffset(14, 8)
+adminTitle.Font = Enum.Font.GothamBlack
+adminTitle.TextScaled = true
+adminTitle.TextXAlignment = Enum.TextXAlignment.Left
+adminTitle.TextColor3 = Color3.fromRGB(255, 220, 90)
+adminTitle.Text = "Админ-панель"
+adminTitle.Parent = adminPanel
+limitText(adminTitle, 22)
+
+local adminClose = Instance.new("TextButton")
+adminClose.Size = UDim2.fromOffset(36, 36)
+adminClose.Position = UDim2.new(1, -44, 0, 8)
+adminClose.BackgroundColor3 = Color3.fromRGB(220, 50, 60)
+adminClose.Font = Enum.Font.GothamBlack
+adminClose.TextScaled = true
+adminClose.TextColor3 = Color3.fromRGB(255, 255, 255)
+adminClose.Text = "X"
+adminClose.Parent = adminPanel
+corner(adminClose, 8)
+
+local adminTarget = Instance.new("TextBox")
+adminTarget.Position = UDim2.fromOffset(14, 52)
+adminTarget.Size = UDim2.new(1, -28, 0, 36)
+adminTarget.BackgroundColor3 = Color3.fromRGB(48, 48, 58)
+adminTarget.Font = Enum.Font.GothamBold
+adminTarget.TextScaled = true
+adminTarget.TextColor3 = Color3.fromRGB(255, 255, 255)
+adminTarget.PlaceholderText = "Игрок, пусто = ты"
+adminTarget.Text = ""
+adminTarget.ClearTextOnFocus = false
+adminTarget.Parent = adminPanel
+corner(adminTarget, 8)
+
+local adminAmount = Instance.new("TextBox")
+adminAmount.Position = UDim2.fromOffset(14, 96)
+adminAmount.Size = UDim2.new(1, -28, 0, 36)
+adminAmount.BackgroundColor3 = Color3.fromRGB(48, 48, 58)
+adminAmount.Font = Enum.Font.GothamBold
+adminAmount.TextScaled = true
+adminAmount.TextColor3 = Color3.fromRGB(255, 255, 255)
+adminAmount.PlaceholderText = "Число: скорость, wins или этап"
+adminAmount.Text = "1000"
+adminAmount.ClearTextOnFocus = false
+adminAmount.Parent = adminPanel
+corner(adminAmount, 8)
+
+local function adminActionButton(text, y, color, action)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -28, 0, 36)
+	btn.Position = UDim2.fromOffset(14, y)
+	btn.BackgroundColor3 = color
+	btn.Font = Enum.Font.GothamBlack
+	btn.TextScaled = true
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.Text = text
+	btn.Parent = adminPanel
+	corner(btn, 8)
+	btn.MouseButton1Click:Connect(function()
+		AdminAction:FireServer(action, adminTarget.Text, adminAmount.Text)
+	end)
+	return btn
+end
+
+adminActionButton("+ Speed", 144, Color3.fromRGB(70, 160, 90), "speed")
+adminActionButton("+ Wins", 186, Color3.fromRGB(210, 160, 40), "wins")
+adminActionButton("Телепорт на этап", 228, Color3.fromRGB(70, 120, 220), "stage")
+adminActionButton("Выдать геймпассы", 270, Color3.fromRGB(140, 90, 210), "passes")
+adminActionButton("Сбросить игрока", 312, Color3.fromRGB(180, 90, 50), "reset")
+adminActionButton("Кик", 354, Color3.fromRGB(180, 50, 60), "kick")
+
+local announceBtn = Instance.new("TextButton")
+announceBtn.Size = UDim2.new(1, -28, 0, 36)
+announceBtn.Position = UDim2.fromOffset(14, 396)
+announceBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 72)
+announceBtn.Font = Enum.Font.GothamBlack
+announceBtn.TextScaled = true
+announceBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+announceBtn.Text = "Объявление из поля игрока"
+announceBtn.Parent = adminPanel
+corner(announceBtn, 8)
+announceBtn.MouseButton1Click:Connect(function()
+	AdminAction:FireServer("announce", adminTarget.Text, 0)
+end)
+
+adminBtn.MouseButton1Click:Connect(function()
+	adminPanel.Visible = not adminPanel.Visible
+end)
+adminClose.MouseButton1Click:Connect(function()
+	adminPanel.Visible = false
 end)
 
 local iconButtons = { rebirthBtn, freeBtn, soundBtn, tpBtn, invBtn }
@@ -663,6 +772,9 @@ local function layoutHud()
 	shopBtn.Position = UDim2.new(1, -(rightW + pad), 0, compact and 36 or 56)
 	boostBtn.Position = UDim2.new(1, -(rightW + pad), 0, compact and 84 or 116)
 	customBtn.Position = UDim2.new(1, -(rightW + pad), 0, compact and 132 or 176)
+	adminBtn.Size = UDim2.fromOffset(rightW, rightH)
+	adminBtn.Position = UDim2.new(1, -(rightW + pad), 0, compact and 180 or 236)
+	adminPanel.Size = compact and UDim2.new(0.92, 0, 0, math.min(420, vp.Y - 36)) or UDim2.fromOffset(420, 430)
 
 	skipBtn.Size = UDim2.fromOffset(compact and 58 or 74, compact and 58 or 74)
 	skipBtn.Position = UDim2.new(0.5, 0, 0, compact and 28 or 32)

@@ -32,6 +32,11 @@ Config.SocialCode = {
 	reward = 500,
 }
 
+-- UserId админов. Владелец плейса админ всегда. В Studio админ — каждый, кто нажал Play.
+Config.Admins = {
+	-- 123456789,
+}
+
 -- Вставь сюда ID из Creator Dashboard. Пока ID = 0, покупка работает только тестом в Studio.
 Config.Donate = {
 	products = {

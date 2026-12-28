@@ -619,6 +619,44 @@ document.getElementById("sound").addEventListener("click", () => {
 document.getElementById("inv").addEventListener("click", () => {
   document.getElementById("inventory").classList.toggle("hidden");
 });
+document.getElementById("adminbtn").addEventListener("click", () => {
+  document.getElementById("admin").classList.toggle("hidden");
+});
+document.getElementById("adminclose").addEventListener("click", () => {
+  document.getElementById("admin").classList.add("hidden");
+});
+document.querySelectorAll("[data-admin]").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const action = btn.dataset.admin;
+    const amount = Math.max(1, Math.floor(Number(document.getElementById("adminamount").value) || 0));
+    if (action === "speed") {
+      state.speed += amount;
+      popup(`+${amount}`);
+    } else if (action === "wins") {
+      state.wins += amount;
+      popup(`+${amount} Wins`);
+    } else if (action === "stage") {
+      state.attempt = Math.min(STAGES.length, amount);
+      resetAvatar(state.attempt);
+      popup(`Этап ${state.attempt}`);
+    } else if (action === "passes") {
+      state.passes = { speed2: true, wins2: true, diamond: true, vip: true, admin: true };
+      state.passSpeed = 2 * 1.5;
+      state.passWins = 2 * 1.5;
+      popup("Все геймпассы");
+    } else if (action === "reset") {
+      state.speed = 0;
+      state.wins = 0;
+      state.stage = 0;
+      state.attempt = 0;
+      resetAvatar(0);
+      popup("Сброс");
+    } else if (action === "announce") {
+      popup(document.getElementById("admintarget").value || "Объявление");
+    }
+    hud();
+  });
+});
 document.getElementById("rebirth").addEventListener("click", () => {
   if (levelOf(state.speed) < 15) return;
   state.mult += 0.5;
@@ -766,6 +804,15 @@ addEventListener("resize", () => {
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
 });
+
+if (shotView === "admin") {
+  state.playing = true;
+  document.getElementById("overlay").classList.add("hidden");
+  document.getElementById("admin").classList.remove("hidden");
+  state.speed = 1200;
+  state.wins = 20;
+  hud();
+}
 
 if (shotView === "codes") {
   state.playing = true;

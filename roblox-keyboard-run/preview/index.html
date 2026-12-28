@@ -26,6 +26,22 @@
     <button id="shopbtn" type="button">Магазин</button>
     <button id="boost" type="button">2x Speed</button>
     <button id="custom" type="button">Своя скорость</button>
+    <button id="adminbtn" type="button">Админ</button>
+  </div>
+
+  <div id="admin" class="admin hidden">
+    <div class="shophead">
+      <strong>Админ-панель</strong>
+      <button id="adminclose" type="button">X</button>
+    </div>
+    <input id="admintarget" placeholder="Игрок, пусто = ты" />
+    <input id="adminamount" value="1000" placeholder="Число" />
+    <button type="button" data-admin="speed">+ Speed</button>
+    <button type="button" data-admin="wins">+ Wins</button>
+    <button type="button" data-admin="stage">Телепорт на этап</button>
+    <button type="button" data-admin="passes">Выдать геймпассы</button>
+    <button type="button" data-admin="reset">Сбросить игрока</button>
+    <button type="button" data-admin="announce">Объявление</button>
   </div>
 
   <div id="shop" class="shop hidden">
