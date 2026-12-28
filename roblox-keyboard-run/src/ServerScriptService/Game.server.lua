@@ -1,201 +1,105 @@
--- Round loop: light a key, wait until the player stands on it, score, repeat.
+-- Speed farm, stage wins, treadmill, shop, and rebirth.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage:WaitForChild("Config"))
 
-local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-if not remotes then
-	remotes = Instance.new("Folder")
-	remotes.Name = "Remotes"
-	remotes.Parent = ReplicatedStorage
-end
+local remotes = ReplicatedStorage:FindFirstChild("Remotes") or Instance.new("Folder")
+remotes.Name = "Remotes"
+remotes.Parent = ReplicatedStorage
 
 local function remote(name)
-	local event = remotes:FindFirstChild(name)
-	if not event then
-		event = Instance.new("RemoteEvent")
-		event.Name = name
-		event.Parent = remotes
-	end
+	local event = remotes:FindFirstChild(name) or Instance.new("RemoteEvent")
+	event.Name = name
+	event.Parent = remotes
 	return event
 end
 
-local TargetChanged = remote("TargetChanged")
 local HudChanged = remote("HudChanged")
-local RoundEnded = remote("RoundEnded")
+local Popup = remote("Popup")
+local BuyItem = remote("BuyItem")
+local Rebirth = remote("Rebirth")
 
-local board = Workspace:WaitForChild("Keyboard")
-local keysFolder = board:WaitForChild("Keys")
-local spawn = board:WaitForChild("Spawn")
-
-local keysById = {}
-local targetable = {}
-for _, key in ipairs(keysFolder:GetChildren()) do
-	if key:IsA("BasePart") and key:GetAttribute("KeyId") then
-		keysById[key:GetAttribute("KeyId")] = key
-		if key:GetAttribute("Targetable") then
-			table.insert(targetable, key)
-		end
-	end
-end
-
-local REST_COLOR = {}
-for _, key in ipairs(keysFolder:GetChildren()) do
-	if key:IsA("BasePart") then
-		REST_COLOR[key] = key.Color
-	end
-end
+local world = Workspace:WaitForChild("KeyboardWorld")
+local keysFolder = world:WaitForChild("Keys")
+local pads = world:WaitForChild("Pads")
+local checks = world:WaitForChild("Checkpoints")
+local treadmill = world:WaitForChild("Treadmill")
+local spawn = world:WaitForChild("Spawn")
 
 local sessions = {}
 
-local function keyUnder(character)
+local function checkpointFor(stage)
+	local part = checks:FindFirstChild("Checkpoint" .. tostring(stage))
+	return part or checks:FindFirstChild("Checkpoint0")
+end
+
+local function pushHud(player)
+	local s = sessions[player]
+	if not s then
+		return
+	end
+	HudChanged:FireClient(player, {
+		speed = s.speed,
+		level = Config.levelFromSpeed(s.speed),
+		wins = s.wins,
+		stage = s.stage,
+		mult = s.mult,
+		step = s.step,
+		rebirths = s.rebirths,
+		trail = s.trail,
+		canRebirth = Config.levelFromSpeed(s.speed) >= Config.RebirthLevel,
+	})
+end
+
+local function applySpeed(player)
+	local s = sessions[player]
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if s and humanoid then
+		humanoid.WalkSpeed = Config.walkSpeed(s.speed)
+	end
+end
+
+local function addSpeed(player, amount, reason)
+	local s = sessions[player]
+	if not s then
+		return
+	end
+	local gained = math.max(1, math.floor(amount * s.mult * s.step))
+	s.speed += gained
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Speed.Value = s.speed
+		stats.Level.Value = Config.levelFromSpeed(s.speed)
+	end
+	applySpeed(player)
+	Popup:FireClient(player, "+" .. gained, reason or "step")
+	pushHud(player)
+end
+
+local function teleport(player, stage)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local check = checkpointFor(stage)
+	if root and check then
+		root.CFrame = check.CFrame
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+end
+
+local function rayHit(character)
 	local root = character and character:FindFirstChild("HumanoidRootPart")
 	if not root then
 		return nil
 	end
 	local params = RaycastParams.new()
-	params.FilterType = Enum.RaycastFilterType.Include
-	params.FilterDescendantsInstances = { keysFolder }
-	local hit = Workspace:Raycast(root.Position, Vector3.new(0, -8, 0), params)
-	if hit and hit.Instance then
-		local key = hit.Instance
-		if key.Name == "Cap" then
-			key = key.Parent
-		end
-		if key and key:GetAttribute("KeyId") then
-			return key
-		end
-	end
-	return nil
-end
-
-local function setPressed(key, pressed)
-	if not key then
-		return
-	end
-	local restY = key:GetAttribute("RestY") or key.Position.Y
-	local goalY = pressed and (restY - Config.PressDepth) or restY
-	local pos = key.Position
-	TweenService:Create(key, TweenInfo.new(0.08, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		CFrame = CFrame.new(pos.X, goalY, pos.Z),
-	}):Play()
-end
-
-local function clearHighlight(key)
-	if not key then
-		return
-	end
-	key.Color = REST_COLOR[key] or key.Color
-	key.Material = Enum.Material.SmoothPlastic
-	local light = key:FindFirstChild("TargetLight")
-	if light then
-		light:Destroy()
-	end
-	local gui = key:FindFirstChild("LabelGui", true)
-	local label = gui and gui:FindFirstChild("Label")
-	if label then
-		label.TextColor3 = Color3.fromRGB(230, 236, 255)
-	end
-end
-
-local function highlight(key)
-	key.Color = Color3.fromRGB(255, 196, 64)
-	key.Material = Enum.Material.Neon
-	local light = Instance.new("PointLight")
-	light.Name = "TargetLight"
-	light.Color = Color3.fromRGB(255, 210, 90)
-	light.Brightness = 2.4
-	light.Range = 16
-	light.Parent = key
-	local gui = key:FindFirstChild("LabelGui", true)
-	local label = gui and gui:FindFirstChild("Label")
-	if label then
-		label.TextColor3 = Color3.fromRGB(28, 22, 8)
-	end
-end
-
-local function pickTarget(previous)
-	if #targetable == 0 then
-		return nil
-	end
-	local choice = targetable[math.random(1, #targetable)]
-	if previous and #targetable > 1 then
-		local guard = 0
-		while choice == previous and guard < 8 do
-			choice = targetable[math.random(1, #targetable)]
-			guard += 1
-		end
-	end
-	return choice
-end
-
-local function pushHud(player)
-	local session = sessions[player]
-	if not session then
-		return
-	end
-	HudChanged:FireClient(player, {
-		score = session.score,
-		combo = session.combo,
-		best = session.best,
-		timeLeft = math.max(0, math.ceil(session.endsAt - os.clock())),
-		target = session.target and session.target:GetAttribute("Label") or "",
-	})
-end
-
-local function setTarget(player, key)
-	local session = sessions[player]
-	if not session then
-		return
-	end
-	if session.target then
-		clearHighlight(session.target)
-	end
-	session.target = key
-	session.targetAt = os.clock()
-	if key then
-		highlight(key)
-		TargetChanged:FireClient(player, key:GetAttribute("Label"), key.Position)
-	end
-	pushHud(player)
-end
-
-local function finishRound(player)
-	local session = sessions[player]
-	if not session or session.finished then
-		return
-	end
-	session.finished = true
-	if session.target then
-		clearHighlight(session.target)
-		session.target = nil
-	end
-	session.best = math.max(session.best, session.score)
-	local stats = player:FindFirstChild("leaderstats")
-	if stats then
-		stats.Score.Value = session.score
-		stats.Best.Value = session.best
-	end
-	RoundEnded:FireClient(player, session.score, session.best)
-	pushHud(player)
-end
-
-local function startRound(player)
-	local session = sessions[player]
-	if not session then
-		return
-	end
-	session.score = 0
-	session.combo = 1
-	session.finished = false
-	session.endsAt = os.clock() + Config.RoundSeconds
-	session.standing = nil
-	setTarget(player, pickTarget(nil))
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	return Workspace:Raycast(root.Position, Vector3.new(0, -8, 0), params)
 end
 
 local function ensureStats(player)
@@ -206,45 +110,39 @@ local function ensureStats(player)
 	stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	stats.Parent = player
-
-	local score = Instance.new("IntValue")
-	score.Name = "Score"
-	score.Parent = stats
-
-	local best = Instance.new("IntValue")
-	best.Name = "Best"
-	best.Parent = stats
-	return stats
-end
-
-local function respawnOnBoard(player)
-	local character = player.Character
-	local root = character and character:FindFirstChild("HumanoidRootPart")
-	if root then
-		root.CFrame = spawn.CFrame + Vector3.new(0, 3, 0)
-		root.AssemblyLinearVelocity = Vector3.zero
+	for _, name in ipairs({ "Speed", "Wins", "Level" }) do
+		local value = Instance.new("IntValue")
+		value.Name = name
+		value.Parent = stats
 	end
+	stats.Level.Value = 1
+	return stats
 end
 
 local function onPlayer(player)
 	ensureStats(player)
 	sessions[player] = {
-		score = 0,
-		combo = 1,
-		best = 0,
-		endsAt = 0,
-		target = nil,
-		finished = true,
-		standing = nil,
+		speed = 0,
+		wins = 0,
+		stage = 0,
+		cleared = {},
+		attempt = 0,
+		mult = 1,
+		step = 1,
+		rebirths = 0,
+		trail = false,
+		owned = {},
+		lastKey = nil,
+		treadAcc = 0,
 	}
 
 	local function onCharacter(character)
 		local humanoid = character:WaitForChild("Humanoid")
-		humanoid.WalkSpeed = 22
 		humanoid.JumpPower = 52
-		task.wait(0.2)
-		respawnOnBoard(player)
-		startRound(player)
+		task.wait(0.15)
+		applySpeed(player)
+		teleport(player, sessions[player].attempt)
+		pushHud(player)
 	end
 
 	player.CharacterAdded:Connect(onCharacter)
@@ -259,70 +157,115 @@ for _, player in ipairs(Players:GetPlayers()) do
 end
 
 Players.PlayerRemoving:Connect(function(player)
-	local session = sessions[player]
-	if session and session.target then
-		clearHighlight(session.target)
-	end
 	sessions[player] = nil
 end)
 
-local pressedBy = {}
+BuyItem.OnServerEvent:Connect(function(player, itemId)
+	local s = sessions[player]
+	if not s or type(itemId) ~= "string" then
+		return
+	end
+	local item
+	for _, entry in ipairs(Config.Shop) do
+		if entry.id == itemId then
+			item = entry
+			break
+		end
+	end
+	if not item or s.owned[item.id] or s.wins < item.cost then
+		return
+	end
+	s.wins -= item.cost
+	s.owned[item.id] = true
+	if item.stepMult then
+		s.step = math.max(s.step, item.stepMult)
+	end
+	if item.trail then
+		s.trail = true
+	end
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Wins.Value = s.wins
+	end
+	pushHud(player)
+end)
 
-RunService.Heartbeat:Connect(function()
+Rebirth.OnServerEvent:Connect(function(player)
+	local s = sessions[player]
+	if not s or Config.levelFromSpeed(s.speed) < Config.RebirthLevel then
+		return
+	end
+	s.rebirths += 1
+	s.mult = 1 + s.rebirths * Config.RebirthBonus
+	s.speed = 0
+	s.stage = 0
+	s.attempt = 0
+	s.cleared = {}
+	s.lastKey = nil
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Speed.Value = 0
+		stats.Level.Value = 1
+	end
+	applySpeed(player)
+	teleport(player, 0)
+	Popup:FireClient(player, "Rebirth x" .. string.format("%.1f", s.mult), "rebirth")
+	pushHud(player)
+end)
+
+RunService.Heartbeat:Connect(function(dt)
 	for _, player in ipairs(Players:GetPlayers()) do
-		local session = sessions[player]
+		local s = sessions[player]
 		local character = player.Character
 		local root = character and character:FindFirstChild("HumanoidRootPart")
-		if session and root then
+		if s and root then
 			if root.Position.Y < Config.FallY then
-				session.combo = 1
-				respawnOnBoard(player)
+				teleport(player, s.attempt)
 			end
 
-			local standing = keyUnder(character)
-			if pressedBy[player] ~= standing then
-				if pressedBy[player] then
-					setPressed(pressedBy[player], false)
-				end
-				if standing then
-					setPressed(standing, true)
-				end
-				pressedBy[player] = standing
-			end
-
-			if not session.finished then
-				if os.clock() >= session.endsAt then
-					finishRound(player)
-				elseif standing and session.target and standing == session.target and session.standing ~= standing then
-					local elapsed = os.clock() - (session.targetAt or os.clock())
-					if elapsed <= Config.ComboWindow then
-						session.combo = math.min(Config.MaxCombo, session.combo + 1)
-					else
-						session.combo = 1
+			local hit = rayHit(character)
+			local part = hit and hit.Instance
+			if part then
+				if part:GetAttribute("SpeedKey") and part ~= s.lastKey then
+					s.lastKey = part
+					addSpeed(player, 1, "step")
+					local stage = part:GetAttribute("Stage") or 0
+					if stage > s.stage + 1 then
+						teleport(player, s.attempt)
+					elseif stage == s.stage + 1 or stage == 0 or stage <= s.stage then
+						s.attempt = stage
 					end
-					session.score += Config.BaseScore * session.combo
-					local stats = player:FindFirstChild("leaderstats")
-					if stats then
-						stats.Score.Value = session.score
-						stats.Best.Value = math.max(stats.Best.Value, session.score)
-						session.best = stats.Best.Value
+				elseif part:GetAttribute("Treadmill") or part.Parent == treadmill then
+					s.treadAcc += dt
+					if s.treadAcc >= Config.TreadmillInterval then
+						s.treadAcc = 0
+						addSpeed(player, 1, "treadmill")
 					end
-					setTarget(player, pickTarget(session.target))
-				end
-				session.standing = standing
-
-				if session.hudTick == nil or os.clock() - session.hudTick > 0.25 then
-					session.hudTick = os.clock()
-					pushHud(player)
+				elseif part:GetAttribute("WinPad") then
+					local stage = part:GetAttribute("Stage")
+					if stage == s.stage + 1 and not s.cleared[stage] then
+						s.cleared[stage] = true
+						s.stage = stage
+						local reward = part:GetAttribute("Wins") or 1
+						s.wins += reward
+						local stats = player:FindFirstChild("leaderstats")
+						if stats then
+							stats.Wins.Value = s.wins
+						end
+						Popup:FireClient(player, "+" .. reward .. " Wins", "win")
+						pushHud(player)
+					end
+				elseif part:GetAttribute("Safe") then
+					local stage = part:GetAttribute("Stage")
+					if stage and stage > s.stage and s.cleared[stage] then
+						s.stage = stage
+					end
+				else
+					if not part:GetAttribute("SpeedKey") then
+						s.lastKey = nil
+					end
 				end
 			end
 		end
-	end
-end)
-
--- Clicking the target again after a round starts a new one.
-RoundEnded.OnServerEvent:Connect(function(player)
-	if sessions[player] and sessions[player].finished then
-		startRound(player)
 	end
 end)

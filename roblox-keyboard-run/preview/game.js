@@ -1,47 +1,18 @@
 import * as THREE from "three";
 
 const KEY = 4;
-const GAP = 0.55;
+const GAP = 0.45;
 const UNIT = KEY + GAP;
-const KEY_H = 1.35;
-const PRESS = 0.38;
-const ROUND = 60;
-const COMBO_WINDOW = 3.2;
+const KEY_H = 1.2;
+const LABELS = "QWERTYUIOPASDFGHJKLZXCVBNM".split("");
+const PALETTE = [0xff7aa2, 0xffc454, 0x7ed6ff, 0x9ce896, 0xc49cff, 0xff9c70];
 
-const TARGET_POOL = "ABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890".split("");
-
-const ROWS = [
-  [
-    ["Esc", "Esc", 1.2], ["gap", 0.6],
-    ["F1", "F1", 1], ["F2", "F2", 1], ["F3", "F3", 1], ["F4", "F4", 1], ["gap", 0.45],
-    ["F5", "F5", 1], ["F6", "F6", 1], ["F7", "F7", 1], ["F8", "F8", 1], ["gap", 0.45],
-    ["F9", "F9", 1], ["F10", "F10", 1], ["F11", "F11", 1], ["F12", "F12", 1],
-  ],
-  [
-    ["Backquote", "`", 1], ["1", "1", 1], ["2", "2", 1], ["3", "3", 1], ["4", "4", 1],
-    ["5", "5", 1], ["6", "6", 1], ["7", "7", 1], ["8", "8", 1], ["9", "9", 1],
-    ["0", "0", 1], ["Minus", "-", 1], ["Equal", "=", 1], ["Backspace", "Back", 2],
-  ],
-  [
-    ["Tab", "Tab", 1.5], ["Q", "Q", 1], ["W", "W", 1], ["E", "E", 1], ["R", "R", 1],
-    ["T", "T", 1], ["Y", "Y", 1], ["U", "U", 1], ["I", "I", 1], ["O", "O", 1],
-    ["P", "P", 1], ["LBracket", "[", 1], ["RBracket", "]", 1], ["Backslash", "\\", 1.5],
-  ],
-  [
-    ["Caps", "Caps", 1.8], ["A", "A", 1], ["S", "S", 1], ["D", "D", 1], ["F", "F", 1],
-    ["G", "G", 1], ["H", "H", 1], ["J", "J", 1], ["K", "K", 1], ["L", "L", 1],
-    ["Semicolon", ";", 1], ["Quote", "'", 1], ["Enter", "Enter", 2.2],
-  ],
-  [
-    ["LShift", "Shift", 2.3], ["Z", "Z", 1], ["X", "X", 1], ["C", "C", 1], ["V", "V", 1],
-    ["B", "B", 1], ["N", "N", 1], ["M", "M", 1], ["Comma", ",", 1], ["Period", ".", 1],
-    ["Slash", "/", 1], ["RShift", "Shift", 2.7],
-  ],
-  [
-    ["LCtrl", "Ctrl", 1.4], ["LWin", "Win", 1.2], ["LAlt", "Alt", 1.3],
-    ["Space", "Space", 6.4],
-    ["RAlt", "Alt", 1.3], ["RWin", "Win", 1.2], ["Menu", "Menu", 1.2], ["RCtrl", "Ctrl", 1.4],
-  ],
+const STAGES = [
+  { name: "Stage 1", wins: 1, rows: 16, width: 5, gapEvery: 0, recommend: 0 },
+  { name: "Stage 2", wins: 3, rows: 18, width: 5, gapEvery: 6, recommend: 40 },
+  { name: "Stage 3", wins: 10, rows: 20, width: 4, gapEvery: 5, moving: true, recommend: 90 },
+  { name: "Stage 4", wins: 20, rows: 18, width: 3, gapEvery: 4, recommend: 150 },
+  { name: "Stage 5", wins: 50, rows: 22, width: 4, gapEvery: 3, recommend: 220 },
 ];
 
 const canvas = document.getElementById("view");
@@ -49,206 +20,207 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x070910);
-scene.fog = new THREE.Fog(0x070910, 70, 180);
+scene.background = new THREE.Color(0x6a3d78);
+scene.fog = new THREE.Fog(0x6a3d78, 80, 220);
 
-const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 400);
-
-scene.add(new THREE.HemisphereLight(0xc5d4ff, 0x1a1e2c, 1.05));
-const sun = new THREE.DirectionalLight(0xf2f6ff, 1.55);
-sun.position.set(30, 50, 18);
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 500);
+scene.add(new THREE.HemisphereLight(0xffe6f4, 0x4a2858, 1.05));
+const sun = new THREE.DirectionalLight(0xfff4e8, 1.35);
+sun.position.set(24, 48, 16);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -80;
-sun.shadow.camera.right = 80;
-sun.shadow.camera.top = 80;
-sun.shadow.camera.bottom = -80;
+sun.shadow.camera.left = -60;
+sun.shadow.camera.right = 60;
+sun.shadow.camera.top = 60;
+sun.shadow.camera.bottom = -60;
 scene.add(sun);
 
 const keys = [];
-const keysByLabel = new Map();
+const pads = [];
+const stageStarts = [0];
+let keyIndex = 0;
+let treadmill;
+let worldEndZ = 40;
 
-function rowUnits(row) {
-  return row.reduce((sum, cell) => sum + (cell[0] === "gap" ? cell[1] : cell[2]), 0);
-}
-
-function boardSize() {
-  const maxUnits = Math.max(...ROWS.map(rowUnits));
-  return {
-    width: maxUnits * UNIT - GAP,
-    depth: ROWS.length * UNIT - GAP,
-  };
-}
-
-function isModifier(id) {
-  return /^(Esc|Tab|Caps|Enter|Backspace|Space|Menu|F\d+|.*Shift|.*Ctrl|.*Alt|.*Win)$/.test(id);
-}
-
-function labelTexture(text, dark) {
+function labelTexture(text, dark = true) {
   const c = document.createElement("canvas");
   c.width = 256;
   c.height = 256;
   const ctx = c.getContext("2d");
-  ctx.clearRect(0, 0, 256, 256);
-  ctx.fillStyle = dark ? "#1c1608" : "#e6ecff";
-  ctx.font = `800 ${text.length > 2 ? 72 : 128}px Segoe UI, sans-serif`;
+  ctx.fillStyle = dark ? "#2a1830" : "#4a2a08";
+  ctx.font = "800 120px Segoe UI, sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(text, 128, 136);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
   return tex;
 }
 
-function buildKeyboard() {
-  const { width, depth } = boardSize();
-  const chassis = new THREE.Mesh(
-    new THREE.BoxGeometry(width + 4.8, 2.2, depth + 4.8),
-    new THREE.MeshStandardMaterial({ color: 0x10121a, metalness: 0.45, roughness: 0.4 })
+function makeKey(x, y, z, stage) {
+  const label = LABELS[keyIndex % LABELS.length];
+  const color = PALETTE[keyIndex % PALETTE.length];
+  keyIndex += 1;
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(KEY, KEY_H, KEY),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.42 })
   );
-  chassis.position.y = -1.15;
-  chassis.receiveShadow = true;
-  scene.add(chassis);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
 
-  const glow = new THREE.Mesh(
-    new THREE.BoxGeometry(width + 5.2, 0.18, depth + 5.2),
-    new THREE.MeshStandardMaterial({ color: 0x58d6ff, emissive: 0x2aa8d8, emissiveIntensity: 1.4 })
+  const decal = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.5, 2.5),
+    new THREE.MeshBasicMaterial({ map: labelTexture(label), transparent: true })
   );
-  glow.position.y = -2.28;
-  scene.add(glow);
+  decal.rotation.x = -Math.PI / 2;
+  decal.position.y = KEY_H / 2 + 0.03;
+  mesh.add(decal);
 
-  const under = new THREE.PointLight(0x58d6ff, 18, 50);
-  under.position.set(0, -1.2, 0);
-  scene.add(under);
+  const key = { mesh, stage, label, top: y + KEY_H / 2 };
+  keys.push(key);
+  return key;
+}
 
+function makeSign(text, x, y, z) {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 128;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#1c1024";
+  ctx.fillRect(0, 0, 512, 128);
+  ctx.fillStyle = "#ffe7a0";
+  ctx.font = "700 36px Segoe UI, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 256, 68);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+  sprite.scale.set(14, 3.4, 1);
+  sprite.position.set(x, y, z);
+  scene.add(sprite);
+}
+
+function buildWorld() {
+  const lobbyRows = 8;
+  const lobbyCols = 12;
+  const originX = -(lobbyCols - 1) * UNIT / 2;
+  const originZ = -(lobbyRows - 1) * UNIT / 2;
+  for (let row = 0; row < lobbyRows; row++) {
+    for (let col = 0; col < lobbyCols; col++) {
+      makeKey(originX + col * UNIT, KEY_H / 2, originZ + row * UNIT, 0);
+    }
+  }
+
+  const base = new THREE.Mesh(
+    new THREE.BoxGeometry(lobbyCols * UNIT + 8, 2, lobbyRows * UNIT + 8),
+    new THREE.MeshStandardMaterial({ color: 0x5c304e, roughness: 0.7 })
+  );
+  base.position.set(0, -1.1, 0);
+  base.receiveShadow = true;
+  scene.add(base);
+
+  treadmill = new THREE.Mesh(
+    new THREE.BoxGeometry(8, 1, 14),
+    new THREE.MeshStandardMaterial({ color: 0x2c2c34, roughness: 0.5, metalness: 0.3 })
+  );
+  treadmill.position.set(-(lobbyCols * UNIT) / 2 - 10, 0.6, 0);
+  treadmill.receiveShadow = true;
+  scene.add(treadmill);
+  makeSign("Беговая дорожка", treadmill.position.x, 6, 0);
+
+  let cursorZ = (lobbyRows * UNIT) / 2 + 10;
+  STAGES.forEach((stage, index) => {
+    const stageNo = index + 1;
+    const startZ = cursorZ;
+    stageStarts[stageNo] = startZ;
+    const origin = -(stage.width - 1) * UNIT / 2;
+    makeSign(`${stage.name}  Speed ${stage.recommend}  +${stage.wins}`, 0, 7, startZ - 3);
+
+    for (let row = 0; row < stage.rows; row++) {
+      const gap = stage.gapEvery > 0 && row > 1 && row < stage.rows - 1 && row % stage.gapEvery === 0;
+      if (gap) continue;
+      for (let col = 0; col < stage.width; col++) {
+        const y = KEY_H / 2 + (stage.moving && row % 4 === 2 ? 1.4 : 0);
+        makeKey(origin + col * UNIT, y, startZ + row * UNIT, stageNo);
+      }
+    }
+
+    const endZ = startZ + stage.rows * UNIT + 4;
+    const safe = new THREE.Mesh(
+      new THREE.BoxGeometry(stage.width * UNIT + 4, 1.4, 10),
+      new THREE.MeshStandardMaterial({ color: 0x78dcaa, roughness: 0.5 })
+    );
+    safe.position.set(0, 0.7, endZ);
+    safe.receiveShadow = true;
+    scene.add(safe);
+
+    const win = new THREE.Mesh(
+      new THREE.CylinderGeometry(3.4, 3.4, 1.2, 24),
+      new THREE.MeshStandardMaterial({ color: 0xffd630, emissive: 0xaa8800, emissiveIntensity: 0.45 })
+    );
+    win.position.set(0, 1.6, endZ);
+    scene.add(win);
+    makeSign(`WIN +${stage.wins}`, 0, 6.2, endZ);
+
+    pads.push({ stage: stageNo, wins: stage.wins, x: 0, z: endZ, r: 3.6, top: 2.2, claimed: false });
+    cursorZ = endZ + 10;
+  });
+
+  worldEndZ = cursorZ;
   const floor = new THREE.Mesh(
-    new THREE.CircleGeometry(160, 48),
-    new THREE.MeshStandardMaterial({ color: 0x06080e, roughness: 1 })
+    new THREE.PlaneGeometry(280, worldEndZ + 80),
+    new THREE.MeshStandardMaterial({ color: 0x3a1848, roughness: 1 })
   );
   floor.rotation.x = -Math.PI / 2;
-  floor.position.y = -28;
+  floor.position.set(0, -18, worldEndZ / 2);
   scene.add(floor);
-
-  const originZ = -depth / 2;
-  ROWS.forEach((row, rowIndex) => {
-    const widthUnits = rowUnits(row);
-    const rowWidth = widthUnits * UNIT - GAP;
-    let x = -rowWidth / 2;
-    const z = originZ + rowIndex * UNIT + KEY / 2;
-    for (const cell of row) {
-      if (cell[0] === "gap") {
-        x += cell[1] * UNIT;
-        continue;
-      }
-      const [id, label, units] = cell;
-      const w = units * UNIT - GAP;
-      const color = isModifier(id) ? 0x2a3144 : 0x3a4258;
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(w, KEY_H, KEY),
-        new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.08 })
-      );
-      mesh.position.set(x + w / 2, KEY_H / 2, z);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      scene.add(mesh);
-
-      const cap = new THREE.Mesh(
-        new THREE.BoxGeometry(Math.max(0.4, w - 0.28), 0.12, KEY - 0.28),
-        new THREE.MeshStandardMaterial({ color: isModifier(id) ? 0x3a435c : 0x4c5670, roughness: 0.42 })
-      );
-      cap.position.y = KEY_H / 2 + 0.02;
-      mesh.add(cap);
-
-      const decal = new THREE.Mesh(
-        new THREE.PlaneGeometry(Math.min(w * 0.82, 3.1), 2.6),
-        new THREE.MeshBasicMaterial({ map: labelTexture(label, false), transparent: true })
-      );
-      decal.rotation.x = -Math.PI / 2;
-      decal.position.y = KEY_H / 2 + 0.09;
-      mesh.add(decal);
-
-      const key = {
-        id,
-        label,
-        mesh,
-        cap,
-        decal,
-        restY: KEY_H / 2,
-        width: w,
-        targetable: TARGET_POOL.includes(label),
-        pressed: false,
-      };
-      keys.push(key);
-      if (!keysByLabel.has(label)) keysByLabel.set(label, []);
-      keysByLabel.get(label).push(key);
-      x += units * UNIT;
-    }
-  });
 }
 
 function makeAvatar() {
   const group = new THREE.Group();
   const skin = new THREE.MeshStandardMaterial({ color: 0xf5cd30, roughness: 0.45 });
-  const shirt = new THREE.MeshStandardMaterial({ color: 0x2f6bff, roughness: 0.5 });
-  const pants = new THREE.MeshStandardMaterial({ color: 0x3aa35a, roughness: 0.55 });
-
+  const shirt = new THREE.MeshStandardMaterial({ color: 0xff6aa8, roughness: 0.5 });
+  const pants = new THREE.MeshStandardMaterial({ color: 0x5b7cff, roughness: 0.55 });
   const torso = new THREE.Mesh(new THREE.BoxGeometry(2, 2, 1), shirt);
   torso.position.y = 3;
   torso.castShadow = true;
   group.add(torso);
-
   const head = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.2, 1.2), skin);
   head.position.y = 4.6;
   head.castShadow = true;
   group.add(head);
-
-  const face = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.7, 0.28),
-    new THREE.MeshBasicMaterial({ color: 0x1a1a1a })
-  );
-  face.position.set(0, 4.55, 0.61);
-  group.add(face);
-
   for (const side of [-1, 1]) {
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.7, 2, 0.7), skin);
     arm.position.set(side * 1.35, 3, 0);
-    arm.castShadow = true;
     group.add(arm);
     const leg = new THREE.Mesh(new THREE.BoxGeometry(0.8, 2, 0.8), pants);
     leg.position.set(side * 0.5, 1, 0);
-    leg.castShadow = true;
     group.add(leg);
   }
   scene.add(group);
   return group;
 }
 
-buildKeyboard();
+buildWorld();
 const avatar = makeAvatar();
-
-const beamGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
-const beam = new THREE.Line(beamGeo, new THREE.LineBasicMaterial({ color: 0xffd25a, transparent: true, opacity: 0.9 }));
-scene.add(beam);
-
-const targetLight = new THREE.PointLight(0xffc440, 0, 16);
-scene.add(targetLight);
 
 const state = {
   playing: false,
-  score: 0,
-  combo: 1,
-  best: 0,
-  endsAt: 0,
-  target: null,
-  targetAt: 0,
-  standing: null,
-  yaw: 0.35,
-  pitch: 0.42,
+  speed: 0,
+  wins: 0,
+  stage: 0,
+  attempt: 0,
+  mult: 1,
+  step: 1,
+  rebirths: 0,
+  lastKey: null,
+  treadAcc: 0,
+  yaw: 0.15,
+  pitch: 0.38,
   vel: new THREE.Vector3(),
   onGround: false,
   shot: null,
@@ -257,91 +229,77 @@ const state = {
 const keysDown = new Set();
 const touchMove = { x: 0, y: 0 };
 
-function spaceKey() {
-  return keys.find((k) => k.id === "Space");
+function levelOf(speed) {
+  return 1 + Math.floor(speed / 40);
 }
 
-function resetAvatar() {
-  const spawn = spaceKey();
-  avatar.position.set(spawn.mesh.position.x, KEY_H + 0.02, spawn.mesh.position.z);
-  state.vel.set(0, 0, 0);
-}
-
-function setTarget(next) {
-  if (state.target) {
-    const prev = state.target;
-    prev.mesh.material.color.set(isModifier(prev.id) ? 0x2a3144 : 0x3a4258);
-    prev.mesh.material.emissive.set(0x000000);
-    prev.cap.material.color.set(isModifier(prev.id) ? 0x3a435c : 0x4c5670);
-    prev.decal.material.map = labelTexture(prev.label, false);
-    prev.decal.material.needsUpdate = true;
-  }
-  state.target = next;
-  state.targetAt = performance.now() / 1000;
-  if (next) {
-    next.mesh.material.color.set(0xffc440);
-    next.mesh.material.emissive.set(0xcc8a10);
-    next.cap.material.color.set(0xffd978);
-    next.decal.material.map = labelTexture(next.label, true);
-    next.decal.material.needsUpdate = true;
-    targetLight.position.copy(next.mesh.position).add(new THREE.Vector3(0, 2.4, 0));
-    targetLight.intensity = 8;
-    document.getElementById("target").textContent = next.label;
-  }
-}
-
-function pickTarget() {
-  const pool = keys.filter((k) => k.targetable && k !== state.target);
-  return pool[Math.floor(Math.random() * pool.length)];
+function walkSpeed() {
+  return Math.min(90, 16 + state.speed * 0.045);
 }
 
 function hud() {
-  const left = state.playing ? Math.max(0, Math.ceil(state.endsAt - performance.now() / 1000)) : ROUND;
-  document.getElementById("stats").textContent = `Счёт ${state.score} · Комбо x${state.combo} · ${left}с`;
+  document.getElementById("speed").textContent = `Speed ${state.speed}`;
+  document.getElementById("info").textContent =
+    `Level ${levelOf(state.speed)} · Wins ${state.wins} · Stage ${state.stage} · x${state.mult.toFixed(1)} · шаг +${state.step}`;
+  document.getElementById("rebirth").textContent = levelOf(state.speed) >= 10 ? "Rebirth готов" : "Rebirth с Lv 10";
 }
 
-function startRound() {
-  state.playing = true;
-  state.score = 0;
-  state.combo = 1;
-  state.endsAt = performance.now() / 1000 + ROUND;
-  resetAvatar();
-  setTarget(pickTarget());
-  document.getElementById("overlay").classList.add("hidden");
-  document.getElementById("result").classList.add("hidden");
+function popup(text) {
+  const el = document.getElementById("popup");
+  el.textContent = text;
+  el.classList.add("show");
+  clearTimeout(popup.timer);
+  popup.timer = setTimeout(() => el.classList.remove("show"), 450);
+}
+
+function addSpeed(reason) {
+  const gained = Math.max(1, Math.floor(state.mult * state.step));
+  state.speed += gained;
+  popup(`+${gained}`);
   hud();
+  return reason;
 }
 
-function endRound() {
-  state.playing = false;
-  state.best = Math.max(state.best, state.score);
-  setTarget(null);
-  targetLight.intensity = 0;
-  document.getElementById("resultText").textContent = `Счёт ${state.score}. Рекорд ${state.best}.`;
-  document.getElementById("result").classList.remove("hidden");
+function resetAvatar(stage = state.attempt) {
+  if (stage <= 0) {
+    avatar.position.set(0, KEY_H + 0.02, 0);
+  } else {
+    avatar.position.set(0, KEY_H + 0.05, stageStarts[stage] || 0);
+  }
+  state.vel.set(0, 0, 0);
 }
 
 function keyAt(x, z) {
-  let best = null;
   for (const key of keys) {
-    const dx = Math.abs(x - key.mesh.position.x);
-    const dz = Math.abs(z - key.mesh.position.z);
-    if (dx <= key.width / 2 + 0.05 && dz <= KEY / 2 + 0.05) {
-      best = key;
-      break;
+    if (Math.abs(x - key.mesh.position.x) <= KEY / 2 + 0.08 && Math.abs(z - key.mesh.position.z) <= KEY / 2 + 0.08) {
+      return key;
     }
   }
-  return best;
+  return null;
 }
 
-function groundHeight(x, z) {
+function onTreadmill(x, z) {
+  return Math.abs(x - treadmill.position.x) < 4 && Math.abs(z - treadmill.position.z) < 7;
+}
+
+function groundAt(x, z) {
+  if (onTreadmill(x, z)) return 1.1;
+  for (const pad of pads) {
+    if (Math.hypot(x - pad.x, z - pad.z) < 6.5) return 1.4;
+  }
   const key = keyAt(x, z);
-  if (!key) return null;
-  return key.mesh.position.y + KEY_H / 2;
+  return key ? key.top : null;
 }
 
-resetAvatar();
-document.getElementById("overlay").classList.remove("hidden");
+function start() {
+  state.playing = true;
+  document.getElementById("overlay").classList.add("hidden");
+  resetAvatar(0);
+  hud();
+}
+
+resetAvatar(0);
+hud();
 
 addEventListener("keydown", (e) => {
   keysDown.add(e.code);
@@ -370,20 +328,17 @@ const stick = document.getElementById("stick");
 const knob = document.getElementById("knob");
 function setStick(clientX, clientY) {
   const rect = stick.getBoundingClientRect();
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-  let dx = clientX - cx;
-  let dy = clientY - cy;
+  let dx = clientX - (rect.left + rect.width / 2);
+  let dy = clientY - (rect.top + rect.height / 2);
   const len = Math.hypot(dx, dy) || 1;
-  const max = 36;
-  if (len > max) {
-    dx = (dx / len) * max;
-    dy = (dy / len) * max;
+  if (len > 36) {
+    dx = (dx / len) * 36;
+    dy = (dy / len) * 36;
   }
   knob.style.left = `${32 + dx}px`;
   knob.style.top = `${32 + dy}px`;
-  touchMove.x = dx / max;
-  touchMove.y = dy / max;
+  touchMove.x = dx / 36;
+  touchMove.y = dy / 36;
 }
 stick.addEventListener("pointerdown", (e) => {
   stick.setPointerCapture(e.pointerId);
@@ -406,111 +361,137 @@ if (!shotView && matchMedia("(pointer: coarse)").matches && innerWidth < 980) {
   document.getElementById("touch").classList.remove("hidden");
 }
 
-document.getElementById("start").addEventListener("click", startRound);
-document.getElementById("again").addEventListener("click", startRound);
+document.getElementById("start").addEventListener("click", start);
+document.getElementById("shop2").addEventListener("click", () => {
+  if (state.wins >= 5 && state.step < 2) {
+    state.wins -= 5;
+    state.step = 2;
+    hud();
+  }
+});
+document.getElementById("shop3").addEventListener("click", () => {
+  if (state.wins >= 15 && state.step < 3) {
+    state.wins -= 15;
+    state.step = 3;
+    hud();
+  }
+});
+document.getElementById("rebirth").addEventListener("click", () => {
+  if (levelOf(state.speed) < 10) return;
+  state.rebirths += 1;
+  state.mult = 1 + state.rebirths * 0.5;
+  state.speed = 0;
+  state.stage = 0;
+  state.attempt = 0;
+  pads.forEach((p) => { p.claimed = false; });
+  resetAvatar(0);
+  popup(`Rebirth x${state.mult.toFixed(1)}`);
+  hud();
+});
 
 const clock = new THREE.Clock();
 
 function tick() {
   const dt = Math.min(0.033, clock.getDelta());
-  const now = performance.now() / 1000;
 
-  if (state.playing && now >= state.endsAt) endRound();
+  if (state.playing) {
+    let ix = 0;
+    let iz = 0;
+    if (keysDown.has("KeyA") || keysDown.has("ArrowLeft")) ix -= 1;
+    if (keysDown.has("KeyD") || keysDown.has("ArrowRight")) ix += 1;
+    if (keysDown.has("KeyW") || keysDown.has("ArrowUp")) iz -= 1;
+    if (keysDown.has("KeyS") || keysDown.has("ArrowDown")) iz += 1;
+    ix += touchMove.x;
+    iz += touchMove.y;
 
-  let ix = 0;
-  let iz = 0;
-  if (keysDown.has("KeyA") || keysDown.has("ArrowLeft")) ix -= 1;
-  if (keysDown.has("KeyD") || keysDown.has("ArrowRight")) ix += 1;
-  if (keysDown.has("KeyW") || keysDown.has("ArrowUp")) iz -= 1;
-  if (keysDown.has("KeyS") || keysDown.has("ArrowDown")) iz += 1;
-  ix += touchMove.x;
-  iz += touchMove.y;
+    const pace = walkSpeed() * 0.55;
+    if (Math.hypot(ix, iz) > 0.08) {
+      const len = Math.hypot(ix, iz);
+      ix /= len;
+      iz /= len;
+      const sin = Math.sin(state.yaw);
+      const cos = Math.cos(state.yaw);
+      const wx = ix * cos + iz * sin;
+      const wz = -ix * sin + iz * cos;
+      state.vel.x = wx * pace;
+      state.vel.z = wz * pace;
+      avatar.rotation.y = Math.atan2(wx, wz);
+    } else {
+      state.vel.x *= 0.78;
+      state.vel.z *= 0.78;
+    }
 
-  const moving = Math.hypot(ix, iz) > 0.08;
-  if (moving) {
-    const len = Math.hypot(ix, iz);
-    ix /= len;
-    iz /= len;
-    const sin = Math.sin(state.yaw);
-    const cos = Math.cos(state.yaw);
-    const wx = ix * cos + iz * sin;
-    const wz = -ix * sin + iz * cos;
-    state.vel.x = wx * 18;
-    state.vel.z = wz * 18;
-    avatar.rotation.y = Math.atan2(wx, wz);
-  } else {
-    state.vel.x *= 0.78;
-    state.vel.z *= 0.78;
-  }
+    if (keysDown.has("Space") && state.onGround) {
+      state.vel.y = 15;
+      state.onGround = false;
+    }
 
-  if ((keysDown.has("Space") || keysDown.has("Jump")) && state.onGround) {
-    state.vel.y = 16;
-    state.onGround = false;
-  }
+    state.vel.y -= 42 * dt;
+    avatar.position.x += state.vel.x * dt;
+    avatar.position.z += state.vel.z * dt;
+    avatar.position.y += state.vel.y * dt;
 
-  state.vel.y -= 42 * dt;
-  avatar.position.x += state.vel.x * dt;
-  avatar.position.z += state.vel.z * dt;
-  avatar.position.y += state.vel.y * dt;
+    const ground = groundAt(avatar.position.x, avatar.position.z);
+    if (ground != null && avatar.position.y <= ground && state.vel.y <= 0) {
+      avatar.position.y = ground;
+      state.vel.y = 0;
+      state.onGround = true;
+    } else {
+      state.onGround = false;
+    }
 
-  const ground = groundHeight(avatar.position.x, avatar.position.z);
-  if (ground != null && avatar.position.y <= ground && state.vel.y <= 0) {
-    avatar.position.y = ground;
-    state.vel.y = 0;
-    state.onGround = true;
-  } else {
-    state.onGround = false;
-  }
+    if (avatar.position.y < -8) resetAvatar(state.attempt);
 
-  if (avatar.position.y < -12) {
-    state.combo = 1;
-    resetAvatar();
-  }
+    if (state.onGround && onTreadmill(avatar.position.x, avatar.position.z)) {
+      state.treadAcc += dt;
+      if (state.treadAcc >= 0.22) {
+        state.treadAcc = 0;
+        addSpeed("treadmill");
+      }
+    }
 
-  const standing = state.onGround ? keyAt(avatar.position.x, avatar.position.z) : null;
-  for (const key of keys) {
-    const want = standing === key;
-    const goal = want ? key.restY - PRESS : key.restY;
-    key.mesh.position.y += (goal - key.mesh.position.y) * Math.min(1, dt * 16);
-  }
+    const standing = state.onGround ? keyAt(avatar.position.x, avatar.position.z) : null;
+    if (standing && standing !== state.lastKey) {
+      state.lastKey = standing;
+      if (standing.stage > state.stage + 1) {
+        resetAvatar(state.attempt);
+      } else {
+        state.attempt = standing.stage;
+        addSpeed("step");
+      }
+    }
 
-  if (state.playing && standing && state.target && standing === state.target && state.standing !== standing) {
-    const elapsed = now - state.targetAt;
-    state.combo = elapsed <= COMBO_WINDOW ? Math.min(8, state.combo + 1) : 1;
-    state.score += 10 * state.combo;
-    state.best = Math.max(state.best, state.score);
-    setTarget(pickTarget());
-  }
-  state.standing = standing;
-
-  if (state.target) {
-    const pulse = 0.55 + Math.sin(now * 6) * 0.2;
-    state.target.mesh.material.emissiveIntensity = pulse;
-    const positions = beam.geometry.attributes.position;
-    positions.setXYZ(0, avatar.position.x, avatar.position.y + 3.2, avatar.position.z);
-    positions.setXYZ(1, state.target.mesh.position.x, state.target.mesh.position.y + 2.4, state.target.mesh.position.z);
-    positions.needsUpdate = true;
-    beam.visible = true;
-  } else {
-    beam.visible = false;
+    for (const pad of pads) {
+      if (!pad.claimed && pad.stage === state.stage + 1 && Math.hypot(avatar.position.x - pad.x, avatar.position.z - pad.z) < pad.r) {
+        pad.claimed = true;
+        state.stage = pad.stage;
+        state.attempt = pad.stage;
+        state.wins += pad.wins;
+        popup(`+${pad.wins} Wins`);
+        hud();
+      }
+    }
   }
 
   if (state.shot === "overview") {
-    camera.position.set(6, 34, 40);
-    camera.lookAt(0, 0, 1);
-  } else if (state.shot === "play") {
-    camera.position.set(avatar.position.x + 7, avatar.position.y + 9, avatar.position.z + 13);
-    camera.lookAt(state.target ? state.target.mesh.position.x : avatar.position.x, 2.2, state.target ? state.target.mesh.position.z : avatar.position.z);
+    camera.position.set(28, 42, -18);
+    camera.lookAt(0, 0, 36);
+  } else if (state.shot === "stage") {
+    camera.position.set(16, 18, 48);
+    camera.lookAt(0, 1, 70);
+  } else if (state.shot === "treadmill") {
+    camera.position.set(treadmill.position.x + 12, 10, 12);
+    camera.lookAt(treadmill.position.x, 1, 0);
   } else {
-    const camDist = 16;
-    const cx = avatar.position.x + Math.sin(state.yaw) * Math.cos(state.pitch) * camDist;
-    const cy = avatar.position.y + 4 + Math.sin(state.pitch) * camDist;
-    const cz = avatar.position.z + Math.cos(state.yaw) * Math.cos(state.pitch) * camDist;
-    camera.position.lerp(new THREE.Vector3(cx, cy, cz), 1 - Math.pow(0.001, dt));
-    camera.lookAt(avatar.position.x, avatar.position.y + 2.4, avatar.position.z);
+    const dist = 16;
+    camera.position.lerp(new THREE.Vector3(
+      avatar.position.x + Math.sin(state.yaw) * Math.cos(state.pitch) * dist,
+      avatar.position.y + 4 + Math.sin(state.pitch) * dist,
+      avatar.position.z + Math.cos(state.yaw) * Math.cos(state.pitch) * dist
+    ), 1 - Math.pow(0.001, dt));
+    camera.lookAt(avatar.position.x, avatar.position.y + 2.2, avatar.position.z);
   }
 
-  hud();
   renderer.render(scene, camera);
   requestAnimationFrame(tick);
 }
@@ -521,14 +502,21 @@ addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
-const shot = new URLSearchParams(location.search).get("view");
-if (shot === "overview") {
-  state.shot = "overview";
+if (shotView === "overview" || shotView === "stage" || shotView === "treadmill") {
+  state.shot = shotView;
+  state.playing = true;
   document.getElementById("overlay").classList.add("hidden");
-  setTarget(keys.find((k) => k.label === "R") || pickTarget());
-} else if (shot === "play") {
-  state.shot = "play";
-  startRound();
+  if (shotView === "stage") {
+    avatar.position.set(0, KEY_H + 0.05, 52);
+    state.speed = 46;
+    state.attempt = 1;
+  } else if (shotView === "treadmill") {
+    avatar.position.set(treadmill.position.x, 1.15, 0);
+    state.speed = 18;
+  } else {
+    state.speed = 12;
+  }
+  hud();
 }
 
 requestAnimationFrame(tick);

@@ -1,15 +1,15 @@
-# Keyboard Run
+# +1 Speed Keyboard Escape
 
-Плейс Roblox: персонаж бегает по огромной клавиатуре. Подсвечивается клавиша — нужно добежать до неё, пока не кончился раунд.
+Плейс Roblox в жанре **+1 Speed Keyboard Escape**: персонаж бегает по гигантским клавишам, каждый шаг даёт скорость, этапы заканчиваются жёлтой кнопкой Wins.
 
 ## Как открыть плейс
 
 1. Установи [Roblox Studio](https://create.roblox.com/).
-2. Открой файл `KeyboardRun.rbxlx`.
+2. Открой файл `SpeedKeyboardEscape.rbxlx`.
 3. Нажми **Play**.
-4. WASD — бег, пробел — прыжок. Луч указывает на нужную клавишу.
+4. WASD — бег, пробел — прыжок.
 
-Карта собирается скриптом при запуске: корпус, клавиши с буквами, спавн на пробеле. Если файл плейса нужно пересобрать из исходников:
+Пересобрать плейс из исходников:
 
 ```bash
 node tools/build-place.mjs
@@ -17,27 +17,29 @@ node tools/build-place.mjs
 
 ## Визуализация
 
-Интерактивное 3D-превью того же плейса лежит в `preview/`. Его можно открыть локально:
+Интерактивное 3D-превью лежит в `preview/`. Локальный запуск:
 
 ```bash
-npx --yes serve preview
+python -m http.server 8765 --bind 127.0.0.1
 ```
 
-Или любым статическим сервером из папки `preview`.
+из папки `preview`.
 
 ## Правила
 
-- Раунд длится 60 секунд.
-- Верная клавиша даёт очки: `10 × комбо`.
-- Комбо растёт, если успеть добежать быстрее чем за 3.2 секунды.
-- Падение с клавиатуры возвращает на пробел и сбрасывает комбо.
+- Каждый новый шаг по клавише даёт `+Speed`. От Speed растёт Level и WalkSpeed.
+- Беговая дорожка в лобби фармит скорость, пока стоишь на ней.
+- 5 этапов. В конце каждого — безопасная зона и жёлтая кнопка **WIN**.
+- Wins тратятся на шаг x2 / x3.
+- С Level 10 можно сделать Rebirth: скорость сбрасывается, множитель растёт.
+- Падение возвращает к началу текущего этапа.
 
 ## Исходники
 
 | Файл | Назначение |
 |------|------------|
-| `src/ReplicatedStorage/Config.lua` | Раскладка клавиатуры и правила |
-| `src/ServerScriptService/BuildMap.server.lua` | Сборка карты |
-| `src/ServerScriptService/Game.server.lua` | Раунд, очки, подсветка |
-| `src/StarterPlayer/StarterPlayerScripts/Client.client.lua` | Интерфейс и луч к цели |
-| `KeyboardRun.rbxlx` | Готовый плейс для Studio |
+| `src/ReplicatedStorage/Config.lua` | Этапы, магазин, формулы скорости |
+| `src/ServerScriptService/BuildMap.server.lua` | Лобби, дорожка, этапы |
+| `src/ServerScriptService/Game.server.lua` | Speed, Wins, rebirth |
+| `src/StarterPlayer/StarterPlayerScripts/Client.client.lua` | Интерфейс |
+| `SpeedKeyboardEscape.rbxlx` | Готовый плейс для Studio |

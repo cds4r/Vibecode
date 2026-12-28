@@ -1,0 +1,857 @@
+<?xml version="1.0" encoding="utf-8"?>
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<Meta name="ExplicitAutoJoints">true</Meta>
+	<External>null</External>
+	<External>nil</External>
+	<Item class="Workspace" referent="RBX1">
+	<Properties>
+		<string name="Name">Workspace</string>
+		<float name="FallenPartsDestroyHeight">-80</float>
+		<bool name="StreamingEnabled">false</bool>
+	</Properties>
+	
+</Item>
+	<Item class="Lighting" referent="RBX2">
+	<Properties>
+		<string name="Name">Lighting</string>
+		<float name="Brightness">1.4</float>
+		<float name="ClockTime">0</float>
+		<Color3 name="Ambient"><R>0.11</R><G>0.125</G><B>0.188</B></Color3>
+		<Color3 name="OutdoorAmbient"><R>0.07</R><G>0.086</G><B>0.141</B></Color3>
+		<bool name="GlobalShadows">true</bool>
+	</Properties>
+	
+</Item>
+	<Item class="ReplicatedStorage" referent="RBX4">
+	<Properties>
+		<string name="Name">ReplicatedStorage</string>
+		
+	</Properties>
+	<Item class="ModuleScript" referent="RBX3">
+	<Properties>
+		<string name="Name">Config</string>
+		<ProtectedString name="Source"><![CDATA[-- +1 Speed Keyboard Escape: every key step adds Speed, stages pay Wins.
+
+local Config = {}
+
+Config.PlaceName = "+1 Speed Keyboard Escape"
+Config.KeySize = 4
+Config.KeyHeight = 1.2
+Config.Gap = 0.45
+Config.BaseWalkSpeed = 16
+Config.SpeedToWalk = 0.045
+Config.MaxWalkSpeed = 90
+Config.SpeedPerLevel = 40
+Config.RebirthLevel = 10
+Config.RebirthBonus = 0.5
+Config.TreadmillInterval = 0.22
+Config.FallY = -8
+
+Config.Shop = {
+	{ id = "step2", name = "Шаг x2", cost = 5, stepMult = 2 },
+	{ id = "step3", name = "Шаг x3", cost = 15, stepMult = 3 },
+	{ id = "trail", name = "След", cost = 3, trail = true },
+}
+
+Config.Stages = {
+	{ name = "Stage 1", wins = 1, rows = 16, width = 5, gapEvery = 0, recommend = 0 },
+	{ name = "Stage 2", wins = 3, rows = 18, width = 5, gapEvery = 6, recommend = 40 },
+	{ name = "Stage 3", wins = 10, rows = 20, width = 4, gapEvery = 5, moving = true, recommend = 90 },
+	{ name = "Stage 4", wins = 20, rows = 18, width = 3, gapEvery = 4, recommend = 150 },
+	{ name = "Stage 5", wins = 50, rows = 22, width = 4, gapEvery = 3, recommend = 220 },
+}
+
+Config.KeyLabels = {
+	"Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P",
+	"A", "S", "D", "F", "G", "H", "J", "K", "L",
+	"Z", "X", "C", "V", "B", "N", "M",
+}
+
+Config.Palette = {
+	Color3.fromRGB(255, 122, 162),
+	Color3.fromRGB(255, 196, 84),
+	Color3.fromRGB(126, 214, 255),
+	Color3.fromRGB(156, 232, 150),
+	Color3.fromRGB(196, 156, 255),
+	Color3.fromRGB(255, 156, 112),
+}
+
+function Config.unit()
+	return Config.KeySize + Config.Gap
+end
+
+function Config.levelFromSpeed(speed)
+	return 1 + math.floor(speed / Config.SpeedPerLevel)
+end
+
+function Config.walkSpeed(speed)
+	return math.clamp(Config.BaseWalkSpeed + speed * Config.SpeedToWalk, Config.BaseWalkSpeed, Config.MaxWalkSpeed)
+end
+
+return Config
+]]></ProtectedString>
+	</Properties>
+	
+</Item>
+</Item>
+	<Item class="ServerScriptService" referent="RBX7">
+	<Properties>
+		<string name="Name">ServerScriptService</string>
+		
+	</Properties>
+	<Item class="Script" referent="RBX5">
+	<Properties>
+		<string name="Name">BuildMap</string>
+		<ProtectedString name="Source"><![CDATA[-- Builds the keyboard lobby, treadmill, and escape stages.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+
+local function paintLighting()
+	Lighting.ClockTime = 14.5
+	Lighting.Brightness = 2.2
+	Lighting.Ambient = Color3.fromRGB(90, 70, 110)
+	Lighting.OutdoorAmbient = Color3.fromRGB(120, 90, 140)
+	Lighting.GlobalShadows = true
+
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere") or Instance.new("Atmosphere")
+	atmosphere.Density = 0.28
+	atmosphere.Color = Color3.fromRGB(255, 214, 232)
+	atmosphere.Decay = Color3.fromRGB(120, 80, 140)
+	atmosphere.Haze = 1.1
+	atmosphere.Parent = Lighting
+
+	local bloom = Lighting:FindFirstChildOfClass("BloomEffect") or Instance.new("BloomEffect")
+	bloom.Intensity = 0.4
+	bloom.Size = 16
+	bloom.Threshold = 0.9
+	bloom.Parent = Lighting
+end
+
+local function makePart(props)
+	local part = Instance.new("Part")
+	part.Anchored = true
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part.Material = props.Material or Enum.Material.SmoothPlastic
+	part.Color = props.Color
+	part.Size = props.Size
+	part.CFrame = props.CFrame
+	part.Name = props.Name
+	part.CanCollide = props.CanCollide ~= false
+	part.CastShadow = props.CastShadow ~= false
+	part.Parent = props.Parent
+	return part
+end
+
+local function addLabel(parent, text, textColor)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "LabelGui"
+	gui.Face = Enum.NormalId.Top
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 26
+	gui.LightInfluence = 0
+	gui.Parent = parent
+
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.GothamBold
+	label.Text = text
+	label.TextColor3 = textColor or Color3.fromRGB(40, 24, 48)
+	label.TextScaled = true
+	label.Parent = gui
+end
+
+local function addBillboard(parent, text, color)
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Sign"
+	gui.Size = UDim2.fromOffset(220, 54)
+	gui.StudsOffset = Vector3.new(0, 6, 0)
+	gui.AlwaysOnTop = true
+	gui.Parent = parent
+
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 0.15
+	label.BackgroundColor3 = Color3.fromRGB(28, 18, 36)
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.GothamBold
+	label.Text = text
+	label.TextColor3 = color or Color3.fromRGB(255, 236, 160)
+	label.TextScaled = true
+	label.Parent = gui
+	Instance.new("UICorner", label).CornerRadius = UDim.new(0, 10)
+end
+
+local keyIndex = 0
+
+local function makeKey(parent, position, label, stage)
+	keyIndex += 1
+	local color = Config.Palette[(keyIndex % #Config.Palette) + 1]
+	local key = makePart({
+		Name = "Key",
+		Parent = parent,
+		Color = color,
+		Size = Vector3.new(Config.KeySize, Config.KeyHeight, Config.KeySize),
+		CFrame = CFrame.new(position),
+	})
+	key:SetAttribute("SpeedKey", true)
+	key:SetAttribute("Stage", stage)
+	key:SetAttribute("Label", label)
+	addLabel(key, label)
+	return key
+end
+
+local function labelAt(i)
+	return Config.KeyLabels[(i % #Config.KeyLabels) + 1]
+end
+
+local function build()
+	if Workspace:FindFirstChild("KeyboardWorld") then
+		return
+	end
+
+	paintLighting()
+	Workspace.FallenPartsDestroyHeight = -60
+
+	local world = Instance.new("Folder")
+	world.Name = "KeyboardWorld"
+	world.Parent = Workspace
+
+	local keys = Instance.new("Folder")
+	keys.Name = "Keys"
+	keys.Parent = world
+
+	local pads = Instance.new("Folder")
+	pads.Name = "Pads"
+	pads.Parent = world
+
+	local checks = Instance.new("Folder")
+	checks.Name = "Checkpoints"
+	checks.Parent = world
+
+	local unit = Config.unit()
+
+	-- Lobby keyboard: a wide farm pad where every step adds Speed.
+	local lobbyRows, lobbyCols = 8, 12
+	local lobbyOrigin = Vector3.new(-(lobbyCols - 1) * unit / 2, Config.KeyHeight / 2, -(lobbyRows - 1) * unit / 2)
+	for row = 0, lobbyRows - 1 do
+		for col = 0, lobbyCols - 1 do
+			local pos = lobbyOrigin + Vector3.new(col * unit, 0, row * unit)
+			makeKey(keys, pos, labelAt(row * lobbyCols + col), 0)
+		end
+	end
+
+	local lobbyFloor = makePart({
+		Name = "LobbyBase",
+		Parent = world,
+		Color = Color3.fromRGB(92, 48, 78),
+		Material = Enum.Material.SmoothPlastic,
+		Size = Vector3.new(lobbyCols * unit + 8, 2, lobbyRows * unit + 8),
+		CFrame = CFrame.new(0, -1.1, 0),
+	})
+
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Spawn"
+	spawn.Anchored = true
+	spawn.Duration = 0
+	spawn.Neutral = true
+	spawn.Size = Vector3.new(6, 1, 6)
+	spawn.Color = Color3.fromRGB(255, 220, 120)
+	spawn.CFrame = CFrame.new(0, Config.KeyHeight + 0.6, 0)
+	spawn.Parent = world
+
+	local lobbyCheck = makePart({
+		Name = "Checkpoint0",
+		Parent = checks,
+		Color = Color3.fromRGB(255, 220, 120),
+		CanCollide = false,
+		Size = Vector3.new(4, 1, 4),
+		CFrame = CFrame.new(0, Config.KeyHeight + 3, 0),
+	})
+	lobbyCheck.Transparency = 1
+	lobbyCheck:SetAttribute("Stage", 0)
+
+	-- Free treadmill: stand still and keep farming Speed.
+	local treadmill = makePart({
+		Name = "Treadmill",
+		Parent = world,
+		Color = Color3.fromRGB(40, 40, 48),
+		Material = Enum.Material.DiamondPlate,
+		Size = Vector3.new(8, 1, 14),
+		CFrame = CFrame.new(-(lobbyCols * unit) / 2 - 10, 0.6, 0),
+	})
+	treadmill:SetAttribute("Treadmill", true)
+	addBillboard(treadmill, "Беговая дорожка  +Speed", Color3.fromRGB(160, 230, 255))
+
+	local belt = makePart({
+		Name = "Belt",
+		Parent = treadmill,
+		Color = Color3.fromRGB(70, 74, 88),
+		CanCollide = false,
+		Size = Vector3.new(6.4, 0.2, 12),
+		CFrame = treadmill.CFrame * CFrame.new(0, 0.6, 0),
+	})
+
+	-- Stages run forward along +Z.
+	local cursorZ = (lobbyRows * unit) / 2 + 10
+	for stageIndex, stage in ipairs(Config.Stages) do
+		local startZ = cursorZ
+		local pathWidth = stage.width
+		local originX = -(pathWidth - 1) * unit / 2
+
+		local check = makePart({
+			Name = "Checkpoint" .. stageIndex,
+			Parent = checks,
+			CanCollide = false,
+			Transparency = 1,
+			Color = Color3.new(1, 1, 1),
+			Size = Vector3.new(4, 1, 4),
+			CFrame = CFrame.new(0, Config.KeyHeight + 3, startZ),
+		})
+		check:SetAttribute("Stage", stageIndex)
+
+		local sign = makePart({
+			Name = "StageSign" .. stageIndex,
+			Parent = world,
+			Color = Color3.fromRGB(48, 28, 62),
+			Size = Vector3.new(10, 1, 2),
+			CFrame = CFrame.new(0, Config.KeyHeight + 0.2, startZ - 3),
+		})
+		addBillboard(sign, string.format("%s   нужно Speed %d   +%d Wins", stage.name, stage.recommend, stage.wins))
+
+		for row = 0, stage.rows - 1 do
+			local gap = stage.gapEvery > 0 and row > 1 and row < stage.rows - 1 and (row % stage.gapEvery == 0)
+			if not gap then
+				for col = 0, pathWidth - 1 do
+					local x = originX + col * unit
+					local z = startZ + row * unit
+					local y = Config.KeyHeight / 2
+					if stage.moving and row % 4 == 2 then
+						y += 1.4
+					end
+					makeKey(keys, Vector3.new(x, y, z), labelAt(stageIndex * 30 + row * pathWidth + col), stageIndex)
+				end
+			end
+		end
+
+		local endZ = startZ + stage.rows * unit + 4
+		local safe = makePart({
+			Name = "Safe" .. stageIndex,
+			Parent = pads,
+			Color = Color3.fromRGB(120, 220, 170),
+			Size = Vector3.new(pathWidth * unit + 4, 1.4, 10),
+			CFrame = CFrame.new(0, 0.7, endZ),
+		})
+		safe:SetAttribute("Safe", true)
+		safe:SetAttribute("Stage", stageIndex)
+
+		local win = makePart({
+			Name = "WinPad" .. stageIndex,
+			Parent = pads,
+			Color = Color3.fromRGB(255, 214, 48),
+			Material = Enum.Material.Neon,
+			Size = Vector3.new(8, 1.2, 8),
+			CFrame = CFrame.new(0, 1.6, endZ),
+		})
+		win:SetAttribute("WinPad", true)
+		win:SetAttribute("Stage", stageIndex)
+		win:SetAttribute("Wins", stage.wins)
+		addLabel(win, "+" .. stage.wins, Color3.fromRGB(70, 42, 8))
+		addBillboard(win, "WIN  +" .. stage.wins, Color3.fromRGB(255, 220, 80))
+
+		cursorZ = endZ + 10
+	end
+
+	local void = makePart({
+		Name = "Void",
+		Parent = world,
+		Color = Color3.fromRGB(48, 24, 58),
+		CanCollide = false,
+		Size = Vector3.new(500, 1, 800),
+		CFrame = CFrame.new(0, -24, cursorZ / 2),
+	})
+	void.Transparency = 0.2
+
+	lobbyFloor.Reflectance = 0.02
+	belt.Transparency = 0.05
+end
+
+build()
+]]></ProtectedString>
+	</Properties>
+	
+</Item>
+<Item class="Script" referent="RBX6">
+	<Properties>
+		<string name="Name">Game</string>
+		<ProtectedString name="Source"><![CDATA[-- Speed farm, stage wins, treadmill, shop, and rebirth.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Config = require(ReplicatedStorage:WaitForChild("Config"))
+
+local remotes = ReplicatedStorage:FindFirstChild("Remotes") or Instance.new("Folder")
+remotes.Name = "Remotes"
+remotes.Parent = ReplicatedStorage
+
+local function remote(name)
+	local event = remotes:FindFirstChild(name) or Instance.new("RemoteEvent")
+	event.Name = name
+	event.Parent = remotes
+	return event
+end
+
+local HudChanged = remote("HudChanged")
+local Popup = remote("Popup")
+local BuyItem = remote("BuyItem")
+local Rebirth = remote("Rebirth")
+
+local world = Workspace:WaitForChild("KeyboardWorld")
+local keysFolder = world:WaitForChild("Keys")
+local pads = world:WaitForChild("Pads")
+local checks = world:WaitForChild("Checkpoints")
+local treadmill = world:WaitForChild("Treadmill")
+local spawn = world:WaitForChild("Spawn")
+
+local sessions = {}
+
+local function checkpointFor(stage)
+	local part = checks:FindFirstChild("Checkpoint" .. tostring(stage))
+	return part or checks:FindFirstChild("Checkpoint0")
+end
+
+local function pushHud(player)
+	local s = sessions[player]
+	if not s then
+		return
+	end
+	HudChanged:FireClient(player, {
+		speed = s.speed,
+		level = Config.levelFromSpeed(s.speed),
+		wins = s.wins,
+		stage = s.stage,
+		mult = s.mult,
+		step = s.step,
+		rebirths = s.rebirths,
+		trail = s.trail,
+		canRebirth = Config.levelFromSpeed(s.speed) >= Config.RebirthLevel,
+	})
+end
+
+local function applySpeed(player)
+	local s = sessions[player]
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if s and humanoid then
+		humanoid.WalkSpeed = Config.walkSpeed(s.speed)
+	end
+end
+
+local function addSpeed(player, amount, reason)
+	local s = sessions[player]
+	if not s then
+		return
+	end
+	local gained = math.max(1, math.floor(amount * s.mult * s.step))
+	s.speed += gained
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Speed.Value = s.speed
+		stats.Level.Value = Config.levelFromSpeed(s.speed)
+	end
+	applySpeed(player)
+	Popup:FireClient(player, "+" .. gained, reason or "step")
+	pushHud(player)
+end
+
+local function teleport(player, stage)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local check = checkpointFor(stage)
+	if root and check then
+		root.CFrame = check.CFrame
+		root.AssemblyLinearVelocity = Vector3.zero
+	end
+end
+
+local function rayHit(character)
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if not root then
+		return nil
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+	return Workspace:Raycast(root.Position, Vector3.new(0, -8, 0), params)
+end
+
+local function ensureStats(player)
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		return stats
+	end
+	stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	stats.Parent = player
+	for _, name in ipairs({ "Speed", "Wins", "Level" }) do
+		local value = Instance.new("IntValue")
+		value.Name = name
+		value.Parent = stats
+	end
+	stats.Level.Value = 1
+	return stats
+end
+
+local function onPlayer(player)
+	ensureStats(player)
+	sessions[player] = {
+		speed = 0,
+		wins = 0,
+		stage = 0,
+		cleared = {},
+		attempt = 0,
+		mult = 1,
+		step = 1,
+		rebirths = 0,
+		trail = false,
+		owned = {},
+		lastKey = nil,
+		treadAcc = 0,
+	}
+
+	local function onCharacter(character)
+		local humanoid = character:WaitForChild("Humanoid")
+		humanoid.JumpPower = 52
+		task.wait(0.15)
+		applySpeed(player)
+		teleport(player, sessions[player].attempt)
+		pushHud(player)
+	end
+
+	player.CharacterAdded:Connect(onCharacter)
+	if player.Character then
+		task.spawn(onCharacter, player.Character)
+	end
+end
+
+Players.PlayerAdded:Connect(onPlayer)
+for _, player in ipairs(Players:GetPlayers()) do
+	onPlayer(player)
+end
+
+Players.PlayerRemoving:Connect(function(player)
+	sessions[player] = nil
+end)
+
+BuyItem.OnServerEvent:Connect(function(player, itemId)
+	local s = sessions[player]
+	if not s or type(itemId) ~= "string" then
+		return
+	end
+	local item
+	for _, entry in ipairs(Config.Shop) do
+		if entry.id == itemId then
+			item = entry
+			break
+		end
+	end
+	if not item or s.owned[item.id] or s.wins < item.cost then
+		return
+	end
+	s.wins -= item.cost
+	s.owned[item.id] = true
+	if item.stepMult then
+		s.step = math.max(s.step, item.stepMult)
+	end
+	if item.trail then
+		s.trail = true
+	end
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Wins.Value = s.wins
+	end
+	pushHud(player)
+end)
+
+Rebirth.OnServerEvent:Connect(function(player)
+	local s = sessions[player]
+	if not s or Config.levelFromSpeed(s.speed) < Config.RebirthLevel then
+		return
+	end
+	s.rebirths += 1
+	s.mult = 1 + s.rebirths * Config.RebirthBonus
+	s.speed = 0
+	s.stage = 0
+	s.attempt = 0
+	s.cleared = {}
+	s.lastKey = nil
+	local stats = player:FindFirstChild("leaderstats")
+	if stats then
+		stats.Speed.Value = 0
+		stats.Level.Value = 1
+	end
+	applySpeed(player)
+	teleport(player, 0)
+	Popup:FireClient(player, "Rebirth x" .. string.format("%.1f", s.mult), "rebirth")
+	pushHud(player)
+end)
+
+RunService.Heartbeat:Connect(function(dt)
+	for _, player in ipairs(Players:GetPlayers()) do
+		local s = sessions[player]
+		local character = player.Character
+		local root = character and character:FindFirstChild("HumanoidRootPart")
+		if s and root then
+			if root.Position.Y < Config.FallY then
+				teleport(player, s.attempt)
+			end
+
+			local hit = rayHit(character)
+			local part = hit and hit.Instance
+			if part then
+				if part:GetAttribute("SpeedKey") and part ~= s.lastKey then
+					s.lastKey = part
+					addSpeed(player, 1, "step")
+					local stage = part:GetAttribute("Stage") or 0
+					if stage > s.stage + 1 then
+						teleport(player, s.attempt)
+					elseif stage == s.stage + 1 or stage == 0 or stage <= s.stage then
+						s.attempt = stage
+					end
+				elseif part:GetAttribute("Treadmill") or part.Parent == treadmill then
+					s.treadAcc += dt
+					if s.treadAcc >= Config.TreadmillInterval then
+						s.treadAcc = 0
+						addSpeed(player, 1, "treadmill")
+					end
+				elseif part:GetAttribute("WinPad") then
+					local stage = part:GetAttribute("Stage")
+					if stage == s.stage + 1 and not s.cleared[stage] then
+						s.cleared[stage] = true
+						s.stage = stage
+						local reward = part:GetAttribute("Wins") or 1
+						s.wins += reward
+						local stats = player:FindFirstChild("leaderstats")
+						if stats then
+							stats.Wins.Value = s.wins
+						end
+						Popup:FireClient(player, "+" .. reward .. " Wins", "win")
+						pushHud(player)
+					end
+				elseif part:GetAttribute("Safe") then
+					local stage = part:GetAttribute("Stage")
+					if stage and stage > s.stage and s.cleared[stage] then
+						s.stage = stage
+					end
+				else
+					if not part:GetAttribute("SpeedKey") then
+						s.lastKey = nil
+					end
+				end
+			end
+		end
+	end
+end)
+]]></ProtectedString>
+	</Properties>
+	
+</Item>
+</Item>
+	<Item class="StarterPlayer" referent="RBX10">
+	<Properties>
+		<string name="Name">StarterPlayer</string>
+		<bool name="CharacterUseJumpPower">true</bool>
+		<float name="CharacterWalkSpeed">22</float>
+		<float name="CharacterJumpPower">52</float>
+	</Properties>
+	<Item class="StarterPlayerScripts" referent="RBX9">
+	<Properties>
+		<string name="Name">StarterPlayerScripts</string>
+		
+	</Properties>
+	<Item class="LocalScript" referent="RBX8">
+	<Properties>
+		<string name="Name">Client</string>
+		<ProtectedString name="Source"><![CDATA[-- HUD for Speed, Wins, shop, and rebirth.
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local remotes = ReplicatedStorage:WaitForChild("Remotes")
+local HudChanged = remotes:WaitForChild("HudChanged")
+local Popup = remotes:WaitForChild("Popup")
+local BuyItem = remotes:WaitForChild("BuyItem")
+local Rebirth = remotes:WaitForChild("Rebirth")
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "SpeedEscapeHud"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local function label(parent, props)
+	local text = Instance.new("TextLabel")
+	text.BackgroundTransparency = props.bg and 0.12 or 1
+	text.BackgroundColor3 = props.bg or Color3.new()
+	text.TextColor3 = props.color or Color3.fromRGB(255, 255, 255)
+	text.Font = Enum.Font.GothamBold
+	text.TextScaled = true
+	text.Text = props.text or ""
+	text.Size = props.size
+	text.Position = props.pos
+	text.Parent = parent
+	if props.bg then
+		Instance.new("UICorner", text).CornerRadius = UDim.new(0, 12)
+	end
+	return text
+end
+
+local speedLabel = label(gui, {
+	text = "Speed 0",
+	size = UDim2.new(0, 280, 0, 54),
+	pos = UDim2.new(0.5, -140, 0, 16),
+	bg = Color3.fromRGB(28, 16, 40),
+	color = Color3.fromRGB(255, 226, 120),
+})
+
+local info = label(gui, {
+	text = "Level 1   Wins 0   Stage 0   x1",
+	size = UDim2.new(0, 360, 0, 28),
+	pos = UDim2.new(0.5, -180, 0, 76),
+	color = Color3.fromRGB(255, 236, 246),
+})
+
+local hint = label(gui, {
+	text = "Каждый шаг по клавише даёт +Speed. В конце этапа наступи на жёлтую кнопку WIN.",
+	size = UDim2.new(0, 520, 0, 24),
+	pos = UDim2.new(0.5, -260, 1, -40),
+	color = Color3.fromRGB(255, 230, 240),
+})
+
+local function button(text, pos, color)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(0, 150, 0, 40)
+	btn.Position = pos
+	btn.BackgroundColor3 = color
+	btn.TextColor3 = Color3.fromRGB(32, 18, 28)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextScaled = true
+	btn.Text = text
+	btn.Parent = gui
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 10)
+	return btn
+end
+
+local rebirthBtn = button("Rebirth", UDim2.new(0, 16, 0, 120), Color3.fromRGB(255, 140, 190))
+local shop2 = button("Шаг x2  ·  5", UDim2.new(0, 16, 0, 170), Color3.fromRGB(255, 214, 90))
+local shop3 = button("Шаг x3  ·  15", UDim2.new(0, 16, 0, 218), Color3.fromRGB(255, 196, 84))
+local trailBtn = button("След  ·  3", UDim2.new(0, 16, 0, 266), Color3.fromRGB(140, 220, 255))
+
+rebirthBtn.MouseButton1Click:Connect(function()
+	Rebirth:FireServer()
+end)
+shop2.MouseButton1Click:Connect(function()
+	BuyItem:FireServer("step2")
+end)
+shop3.MouseButton1Click:Connect(function()
+	BuyItem:FireServer("step3")
+end)
+trailBtn.MouseButton1Click:Connect(function()
+	BuyItem:FireServer("trail")
+end)
+
+local trail
+local function setTrail(enabled)
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	if trail then
+		trail:Destroy()
+		trail = nil
+	end
+	if not enabled or not root then
+		return
+	end
+	local a0 = Instance.new("Attachment")
+	a0.Position = Vector3.new(0, 0.4, 0)
+	a0.Parent = root
+	local a1 = Instance.new("Attachment")
+	a1.Position = Vector3.new(0, -0.4, 0)
+	a1.Parent = root
+	trail = Instance.new("Trail")
+	trail.Attachment0 = a0
+	trail.Attachment1 = a1
+	trail.Color = ColorSequence.new(Color3.fromRGB(255, 120, 190))
+	trail.Lifetime = 0.35
+	trail.Parent = root
+end
+
+HudChanged.OnClientEvent:Connect(function(state)
+	speedLabel.Text = "Speed " .. tostring(state.speed)
+	info.Text = string.format(
+		"Level %d   Wins %d   Stage %d   x%.1f   шаг +%d",
+		state.level,
+		state.wins,
+		state.stage,
+		state.mult,
+		state.step
+	)
+	rebirthBtn.Text = state.canRebirth and "Rebirth готов" or "Rebirth с Lv 10"
+	setTrail(state.trail)
+end)
+
+Popup.OnClientEvent:Connect(function(text)
+	local pop = label(gui, {
+		text = text,
+		size = UDim2.new(0, 160, 0, 36),
+		pos = UDim2.new(0.5, -80, 0.42, 0),
+		color = Color3.fromRGB(255, 230, 120),
+	})
+	TweenService:Create(pop, TweenInfo.new(0.55), {
+		Position = UDim2.new(0.5, -80, 0.34, 0),
+		TextTransparency = 1,
+	}):Play()
+	task.delay(0.6, function()
+		pop:Destroy()
+	end)
+end)
+
+player.CharacterAdded:Connect(function()
+	trail = nil
+end)
+]]></ProtectedString>
+	</Properties>
+	
+</Item>
+</Item>
+</Item>
+	<Item class="StarterGui" referent="RBX11">
+	<Properties>
+		<string name="Name">StarterGui</string>
+		
+	</Properties>
+	
+</Item>
+	<Item class="Players" referent="RBX12">
+	<Properties>
+		<string name="Name">Players</string>
+		<int name="MaxPlayers">12</int>
+	</Properties>
+	
+</Item>
+	<Item class="SoundService" referent="RBX13">
+	<Properties>
+		<string name="Name">SoundService</string>
+		
+	</Properties>
+	
+</Item>
+</roblox>

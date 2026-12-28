@@ -1,4 +1,4 @@
-// Packs the Lua sources into KeyboardRun.rbxlx, a place Roblox Studio can open.
+// Packs the Lua sources into SpeedKeyboardEscape.rbxlx, a place Roblox Studio can open.
 
 import fs from "node:fs";
 import path from "node:path";
@@ -107,6 +107,6 @@ const xml = `<?xml version="1.0" encoding="utf-8"?>
 </roblox>
 `;
 
-const out = path.join(root, "KeyboardRun.rbxlx");
+const out = path.join(root, "SpeedKeyboardEscape.rbxlx");
 fs.writeFileSync(out, xml, "utf8");
 console.log(`Wrote ${out} (${xml.length} bytes)`);
