@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>+1 Speed Keyboard Escape — визуализация плейса</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%23ffd24a'/><text x='16' y='22' text-anchor='middle' font-size='14' font-family='sans-serif' fill='%231c1608'>+1</text></svg>" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="wins" class="wins">🏆  0</div>
+  <div id="recommend" class="recommend">Рекомендуется уровень 1</div>
+  <button id="skip" class="skip" type="button">Skip</button>
+
+  <div class="icons">
+    <button id="rebirth" type="button"><span>🔄</span>Rebirth</button>
+    <button id="free" type="button"><span>🎁</span>FREE!</button>
+    <button id="sound" type="button"><span>🔊</span>Sound</button>
+    <button id="tp" type="button"><span>🌀</span>Teleport</button>
+    <button id="inv" type="button"><span>🎒</span>Inventory</button>
+  </div>
+
+  <div class="rightbtns">
+    <button id="shopbtn" type="button">Магазин</button>
+    <button id="boost" type="button">2x Speed</button>
+    <button id="custom" type="button">Своя скорость</button>
+    <button id="adminbtn" type="button">Админ</button>
+  </div>
+
+  <div id="admin" class="admin hidden">
+    <div class="shophead">
+      <strong>Админ-панель</strong>
+      <button id="adminclose" type="button">X</button>
+    </div>
+    <input id="admintarget" placeholder="Игрок, пусто = ты" />
+    <input id="adminamount" value="1000" placeholder="Число" />
+    <button type="button" data-admin="speed">+ Speed</button>
+    <button type="button" data-admin="wins">+ Wins</button>
+    <button type="button" data-admin="stage">Телепорт на этап</button>
+    <button type="button" data-admin="passes">Выдать геймпассы</button>
+    <button type="button" data-admin="reset">Сбросить игрока</button>
+    <button type="button" data-admin="announce">Объявление</button>
+  </div>
+
+  <div id="shop" class="shop hidden">
+    <div class="shophead">
+      <strong>DONATE & SHOP</strong>
+      <button id="shopclose" type="button">X</button>
+    </div>
+    <div class="shopnote">В превью покупка тестовая. В Roblox Studio нужны ID продуктов.</div>
+    <div class="shopsection">Донат</div>
+    <button class="buy" data-kind="donate" data-robux="10" type="button">Донат 10 <span>R$ 10</span></button>
+    <button class="buy" data-kind="donate" data-robux="50" type="button">Донат 50 <span>R$ 50</span></button>
+    <button class="buy" data-kind="donate" data-robux="100" type="button">Донат 100 <span>R$ 100</span></button>
+    <button class="buy" data-kind="donate" data-robux="500" type="button">Донат 500 <span>R$ 500</span></button>
+    <div class="shopsection">Бусты</div>
+    <button class="buy" data-kind="speed" data-amount="1000" type="button">+1,000 Speed <span>R$ 25</span></button>
+    <button class="buy" data-kind="speed" data-amount="10000" type="button">+10,000 Speed <span>R$ 99</span></button>
+    <button class="buy" data-kind="wins" data-amount="25" type="button">+25 Wins <span>R$ 49</span></button>
+    <button class="buy" data-kind="wins" data-amount="100" type="button">+100 Wins <span>R$ 149</span></button>
+    <div class="shopsection">Геймпассы</div>
+    <button class="buy" data-kind="pass" data-pass="speed2" type="button">x2 Speed <span>R$ 99</span></button>
+    <button class="buy" data-kind="pass" data-pass="wins2" type="button">x2 Wins <span>R$ 149</span></button>
+    <button class="buy" data-kind="pass" data-pass="diamond" type="button">Diamond Treadmill x9 <span>R$ 199</span></button>
+    <button class="buy" data-kind="pass" data-pass="vip" type="button">VIP <span>R$ 249</span></button>
+    <button class="buy" data-kind="pass" data-pass="admin" type="button">Admin Treadmill x100 <span>R$ 399</span></button>
+  </div>
+
+  <div class="levelbar">
+    <div id="levelfill" class="levelfill"></div>
+    <div id="level" class="level">Уровень 1</div>
+    <div id="levelprog" class="levelprog">0 / 40</div>
+  </div>
+
+  <div class="packs">
+    <button id="pack150" type="button">+150 Скорость</button>
+    <button id="pack1k" type="button">+1K Скорость</button>
+    <button id="pack10k" type="button">+10K Скорость</button>
+    <button id="plus" type="button">+</button>
+  </div>
+
+  <div id="codes" class="codes hidden">
+    <div class="shophead">
+      <strong>Social Code</strong>
+      <button id="codesclose" type="button">X</button>
+    </div>
+    <p>1. Открой описание плейса<br>2. Найди код CANDYRUN<br>3. Введи код и нажми OK</p>
+    <p class="reward">Награда: +500 Speed!</p>
+    <div class="coderow">
+      <input id="codeinput" placeholder="Введите код" />
+      <button id="codeok" type="button">OK</button>
+    </div>
+    <div id="codestatus" class="codestatus"></div>
+  </div>
+
+  <div id="inventory" class="inventory hidden">
+    <strong>Inventory</strong>
+    <button id="trail" type="button">Green Trail · 5 Wins</button>
+    <button id="step" type="button">+2 Speed · 8 Wins</button>
+  </div>
+
+  <div id="popup" class="popup"></div>
+  <div class="badge">Визуализация плейса</div>
+
+  <div id="overlay" class="overlay">
+    <div class="card">
+      <h1>+1 Speed Keyboard Escape</h1>
+      <p>Шоколадные и карамельные клавиши. Каждый шаг даёт Speed. В конце этапа жёлтая кнопка Wins.</p>
+      <button id="start" type="button">Играть</button>
+    </div>
+  </div>
+
+  <div id="touch" class="touch hidden">
+    <div id="stick" class="stick"><div id="knob" class="knob"></div></div>
+    <button id="jump" class="jump" type="button">Прыжок</button>
+  </div>
+
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
